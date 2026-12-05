@@ -10,8 +10,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -37,9 +37,11 @@ venv.bak/
 profile_default/
 ipython_config.py
 
-# ===== IDE files =====
+# ===== IDE & assistant files =====
 .idea/
 .vscode/
+.claude/
+.kilo/
 *.swp
 *.swo
 *~
@@ -47,6 +49,7 @@ ipython_config.py
 .pydevproject
 .sublime-project
 .sublime-workspace
+baseline_results.txt
 
 # ===== OS files =====
 .DS_Store
@@ -113,8 +116,10 @@ htmlcov/
 .ruff_cache/
 .pytype/
 
-# ===== Node (frontend, future use) =====
+# ===== Node (frontend) =====
 node_modules/
+frontend/.next/
+frontend/tsconfig.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
