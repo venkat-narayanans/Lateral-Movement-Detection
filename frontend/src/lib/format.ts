@@ -41,10 +41,10 @@ export const metric = (value: number | null | undefined, digits = 4) =>
   value === null || value === undefined ? "n/a" : value.toFixed(digits);
 
 export const SEVERITY_STYLE: Record<Severity, string> = {
-  critical: "bg-soc-danger/15 text-soc-danger border-soc-danger/45",
-  high: "bg-soc-high/15 text-soc-high border-soc-high/45",
-  medium: "bg-soc-warn/15 text-soc-warn border-soc-warn/45",
-  low: "bg-soc-low/12 text-soc-low border-soc-low/35",
+  critical: "bg-destructive/10 text-destructive-text border-destructive/25",
+  high: "bg-warning/10 text-warning-text border-warning/25",
+  medium: "bg-chart-2/10 text-warning-text border-chart-2/25",
+  low: "bg-primary/10 text-primary border-primary/25",
 };
 
 export function severityBand(value: number, threshold: number): Severity | null {
@@ -56,24 +56,24 @@ export function severityBand(value: number, threshold: number): Severity | null 
 }
 
 export const SEVERITY_TEXT: Record<Severity, string> = {
-  critical: "text-soc-danger",
-  high: "text-soc-high",
-  medium: "text-soc-warn",
-  low: "text-soc-low",
+  critical: "text-destructive-text",
+  high: "text-warning-text",
+  medium: "text-warning-text",
+  low: "text-primary",
 };
 
 export const SEVERITY_FILL: Record<Severity, string> = {
-  critical: "bg-soc-danger",
-  high: "bg-soc-high",
-  medium: "bg-soc-warn",
-  low: "bg-soc-low",
+  critical: "bg-destructive",
+  high: "bg-chart-2",
+  medium: "bg-warning",
+  low: "bg-primary",
 };
 
 export const SEVERITY_STROKE: Record<Severity, string> = {
-  critical: "#f43f5e",
-  high: "#fb923c",
-  medium: "#eab308",
-  low: "#38bdf8",
+  critical: "var(--destructive)",
+  high: "var(--chart-2)",
+  medium: "var(--warning)",
+  low: "var(--primary)",
 };
 
 export const STATUS_LABEL: Record<TriageStatus, string> = {
@@ -85,11 +85,11 @@ export const STATUS_LABEL: Record<TriageStatus, string> = {
 };
 
 export const STATUS_STYLE: Record<TriageStatus, string> = {
-  new: "text-soc-accent border-soc-accent/40 bg-soc-accent/10",
-  investigating: "text-soc-warn border-soc-warn/40 bg-soc-warn/10",
-  escalated: "text-soc-danger border-soc-danger/40 bg-soc-danger/10",
-  resolved: "text-soc-ok border-soc-ok/40 bg-soc-ok/10",
-  false_positive: "text-soc-muted border-soc-line bg-soc-raised",
+  new: "text-primary border-primary/25 bg-primary/10",
+  investigating: "text-warning-text border-warning/25 bg-warning/10",
+  escalated: "text-destructive-text border-destructive/25 bg-destructive/10",
+  resolved: "text-success-text border-success/25 bg-success/10",
+  false_positive: "text-muted-foreground border-border bg-muted",
 };
 
 // Short analyst-facing descriptions of the 17 M3.4 features.

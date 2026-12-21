@@ -8,8 +8,7 @@ import { DEFAULT_THRESHOLD, useStatus } from "@/lib/status";
 import { FEATURE_HELP, SEVERITY_STROKE, SEVERITY_TEXT, STATUS_LABEL, duration, lanlTime, pct, severityBand } from "@/lib/format";
 import { ShapBars } from "@/components/charts";
 import { AlertListItem } from "@/components/EventTable";
-import { Badge, Card, Empty, ErrorNote, GroundTruthBadge, Provenance, SeverityBadge, Spinner, StatusBadge } from "@/components/ui";
-import { PageTitle } from "@/components/ui";
+import { Badge, Card, Empty, ErrorNote, GroundTruthBadge, PageTitle, Provenance, SeverityBadge, Spinner, StatusBadge } from "@/components/ui";
 
 export default function InvestigationPage() {
   return (
@@ -34,15 +33,18 @@ function Investigation() {
 
   return (
     <div className="space-y-4">
-      <PageTitle title="Investigation" />
+      <PageTitle
+        title="Investigation"
+        subtitle="Inspect TreeSHAP attribution, source fan-out, and causal feature context for any revealed alert"
+      />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[290px_minmax(0,1fr)]">
         <Card
           title="Alert queue"
           bodyClass="p-0"
-          className="min-w-0 xl:sticky xl:top-0 xl:self-start"
+          className="min-w-0 xl:sticky xl:top-24 xl:self-start"
         >
           <form
-            className="flex gap-2 border-b border-soc-line p-3"
+            className="flex gap-2 border-b border-border p-3"
             onSubmit={(event) => {
               event.preventDefault();
               if (lookup.trim()) router.push(`/investigation?id=${encodeURIComponent(lookup.trim())}`);
@@ -59,7 +61,7 @@ function Investigation() {
               Open
             </button>
           </form>
-          <div className="max-h-[320px] overflow-y-auto xl:max-h-[calc(100vh-240px)]">
+          <div className="max-h-[320px] overflow-y-auto xl:max-h-[calc(100vh-260px)]">
             {alerts.length ? (
               alerts.slice(0, 80).map((alert) => (
                 <AlertListItem key={alert.event_id} alert={alert} active={alert.event_id === eventId} />
@@ -120,21 +122,21 @@ function Case({ eventId }: { eventId: string }) {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="panel p-4">
+      <div className="panel p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <SeverityBadge severity={event.severity} />
               {"status" in event && <StatusBadge status={(event as AlertRecord).status} />}
               <GroundTruthBadge value={event.ground_truth} />
-              {!event.success && <Badge className="border-soc-warn/40 text-soc-warn">Failed auth</Badge>}
+              {!event.success && <Badge className="border-warning/30 bg-warning/10 text-warning-text">Failed auth</Badge>}
             </div>
-            <div className="mono break-all text-[20px] font-semibold tracking-tight text-soc-text">
-              {event.source} <span className="text-soc-faint">→</span> {event.destination}
+            <div className="mono break-all text-xl font-semibold tracking-tight text-title-foreground">
+              {event.source} <span className="text-muted-foreground">→</span> {event.destination}
             </div>
-            <div className="break-words text-[12.5px] text-soc-muted">
-              <span className="text-soc-text">{event.user}</span> · {lanlTime(event.timestamp)} ·{" "}
-              <span className="mono text-soc-faint">{event.event_id}</span>
+            <div className="break-words text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{event.user}</span> · {lanlTime(event.timestamp)} ·{" "}
+              <span className="mono text-muted-foreground">{event.event_id}</span>
             </div>
           </div>
           <ScoreGauge score={event.score} threshold={threshold} />
@@ -151,24 +153,24 @@ function Case({ eventId }: { eventId: string }) {
             <div key={hop.event_id} className="flex items-center">
               {i === 0 && <HostChip name={hop.source} />}
               <div className="flex flex-col items-center px-1.5">
-                <div className={`mono mb-1.5 text-[10px] ${hop.anchor ? "font-semibold text-soc-danger" : "text-soc-faint"}`}>
+                <div className={`mono mb-1.5 text-[10px] ${hop.anchor ? "font-semibold text-destructive-text" : "text-muted-foreground"}`}>
                   {hop.anchor ? "ALERT" : duration(hop.timestamp - event.timestamp)}
                 </div>
                 <div
                   className={`relative h-[2px] w-28 ${
-                    hop.anchor ? "bg-soc-danger" : hop.alert ? "bg-soc-danger/60" : "bg-soc-lineStrong"
+                    hop.anchor ? "bg-destructive" : hop.alert ? "bg-destructive/60" : "bg-border-strong"
                   }`}
                 >
                   <span
                     className={`absolute -right-1 -top-[3px] h-2 w-2 rotate-45 border-r-2 border-t-2 ${
-                      hop.anchor ? "border-soc-danger" : "border-soc-lineStrong"
+                      hop.anchor ? "border-destructive" : "border-border-strong"
                     }`}
                   />
                 </div>
-                <div className="mt-2 max-w-28 truncate text-[10.5px] text-soc-muted" title={hop.user}>
+                <div className="mt-2 max-w-28 truncate text-[11px] text-muted-foreground" title={hop.user}>
                   {hop.user}
                 </div>
-                <div className="mono text-[10px] text-soc-faint">{hop.score.toFixed(3)}</div>
+                <div className="mono text-[10px] text-muted-foreground">{hop.score.toFixed(3)}</div>
               </div>
               <HostChip name={hop.destination} active={hop.anchor} />
             </div>
@@ -191,41 +193,41 @@ function Case({ eventId }: { eventId: string }) {
               key={hop.event_id}
               href={`/investigation?id=${encodeURIComponent(hop.event_id)}`}
               title={`${hop.user} · ${lanlTime(hop.timestamp)} · score ${hop.score.toFixed(4)}`}
-              className={`mono inline-flex items-center rounded border px-2 py-1 text-[11px] transition-colors hover:border-soc-lineStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 ${
+              className={`mono inline-flex items-center rounded-lg border px-2 py-1 text-xs transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                 hop.anchor
-                  ? "border-soc-danger bg-soc-danger/15 text-soc-danger"
+                  ? "border-destructive bg-destructive/10 text-destructive-text"
                   : hop.ground_truth && hop.alert
-                    ? "border-soc-violet/70 bg-soc-danger/10 text-soc-violet"
+                    ? "border-chart-4/60 bg-destructive/10 text-chart-4"
                     : hop.ground_truth
-                      ? "border-soc-violet/50 bg-soc-violet/10 text-soc-violet"
+                      ? "border-chart-4/40 bg-chart-4/10 text-chart-4"
                       : hop.alert
-                        ? "border-soc-danger/45 text-soc-danger"
-                        : "border-soc-line text-soc-muted"
+                        ? "border-destructive/40 text-destructive-text"
+                        : "border-border bg-surface-background text-muted-foreground"
               }`}
             >
               {(hop.alert || hop.anchor) && hop.ground_truth && (
-                <span className="mr-1 font-bold text-soc-danger" title="Alerted">!</span>
+                <span className="mr-1 font-bold text-destructive-text" title="Alerted">!</span>
               )}
               {hop.destination}
-              <span className="ml-1.5 text-soc-faint">{duration(hop.offset_seconds)}</span>
+              <span className="ml-1.5 text-muted-foreground/80">{duration(hop.offset_seconds)}</span>
             </a>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-soc-muted">
+        <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <i className="inline-block h-2.5 w-2.5 rounded-[2px] bg-soc-danger" aria-hidden="true" />
+            <i className="inline-block size-2.5 rounded-[3px] bg-destructive" aria-hidden="true" />
             Alerted
           </span>
           <span className="flex items-center gap-1.5">
-            <i className="inline-block h-2.5 w-2.5 rounded-[2px] bg-soc-violet" aria-hidden="true" />
+            <i className="inline-block size-2.5 rounded-[3px] bg-chart-4" aria-hidden="true" />
             Redteam (ground truth)
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="mono font-bold text-soc-danger" aria-hidden="true">!</span>
+            <span className="mono font-bold text-destructive-text" aria-hidden="true">!</span>
             Redteam + alerted
           </span>
           <span className="flex items-center gap-1.5">
-            <i className="inline-block h-2.5 w-2.5 rounded-[2px] bg-soc-lineStrong" aria-hidden="true" />
+            <i className="inline-block size-2.5 rounded-[3px] bg-border-strong" aria-hidden="true" />
             Benign, not alerted
           </span>
         </div>
@@ -237,7 +239,7 @@ function Case({ eventId }: { eventId: string }) {
       <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
         <Card title="TreeSHAP explanation" subtitle={explanation.method}>
           <ShapBars contributions={explanation.contributions} bias={explanation.bias} margin={explanation.margin} limit={12} />
-          <div className="mt-2">
+          <div className="mt-3">
             <Provenance>
               Red pushes toward attack, blue toward benign. Exact Shapley values of the frozen detector; local accuracy
               error {explanation.local_accuracy_error?.toExponential(1)}. Correlated features share attribution credit.
@@ -251,22 +253,22 @@ function Case({ eventId }: { eventId: string }) {
           bodyClass="p-0"
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-[12px]">
+            <table className="w-full text-xs">
               <tbody>
                 {detail.features.map((feature) => {
                   const phi = explanation.contributions.find((c) => c.name === feature.name)?.contribution ?? 0;
                   return (
                     <tr key={feature.name} className="table-row">
-                      <td className="px-4 py-1.5">
-                        <div className="text-soc-text">{feature.name}</div>
-                        <div className="text-[11px] text-soc-faint">{FEATURE_HELP[feature.name]}</div>
+                      <td className="px-5 py-2">
+                        <div className="font-medium text-foreground">{feature.name}</div>
+                        <div className="text-[11px] text-muted-foreground">{FEATURE_HELP[feature.name]}</div>
                       </td>
-                      <td className="mono px-2 text-right tabular-nums text-soc-text">
+                      <td className="mono px-2 text-right tabular-nums text-foreground">
                         {Number.isInteger(feature.value) ? feature.value : feature.value.toFixed(2)}
                       </td>
                       <td
-                        className={`mono w-20 px-4 text-right tabular-nums ${
-                          phi > 0.05 ? "text-soc-danger" : phi < -0.05 ? "text-soc-accent" : "text-soc-faint"
+                        className={`mono w-20 px-5 text-right tabular-nums ${
+                          phi > 0.05 ? "text-destructive-text" : phi < -0.05 ? "text-primary" : "text-muted-foreground"
                         }`}
                       >
                         {phi >= 0 ? "+" : ""}
@@ -290,7 +292,7 @@ function Case({ eventId }: { eventId: string }) {
         actions={
           <select
             aria-label="Filter related activity relation"
-            className="input h-7"
+            className="input h-8"
             value={relationFilter}
             onChange={(e) => setRelationFilter(e.target.value)}
           >
@@ -301,40 +303,40 @@ function Case({ eventId }: { eventId: string }) {
           </select>
         }
       >
-        <div className="max-h-[440px] overflow-x-auto overflow-y-auto px-4 py-3">
-          <ol className="relative min-w-[540px] space-y-0 border-l border-soc-line pl-4">
+        <div className="max-h-[440px] overflow-x-auto overflow-y-auto px-5 py-3">
+          <ol className="relative min-w-[540px] space-y-0 border-l border-border pl-4">
             {related.map((item) => {
               const anchor = item.event_id === event.event_id;
               return (
                 <li key={item.event_id} className="relative py-1">
                   <span
-                    className={`absolute -left-[21px] top-2.5 h-2 w-2 rounded-sm ${
+                    className={`absolute -left-[21px] top-2.5 size-2 rounded-full ${
                       anchor
-                        ? "bg-soc-danger ring-4 ring-soc-danger/20"
+                        ? "bg-destructive ring-4 ring-destructive/20"
                         : item.alert
-                          ? "bg-soc-danger/70"
+                          ? "bg-destructive/75"
                           : item.ground_truth
-                            ? "bg-soc-violet"
-                            : "bg-soc-lineStrong"
+                            ? "bg-chart-4"
+                            : "bg-border-strong"
                     }`}
                   />
                   <div
-                    className={`grid grid-cols-[72px_100px_1fr_140px_68px] items-center gap-2 rounded px-2 py-1 text-[12px] ${
-                      anchor ? "bg-soc-danger/10" : "hover:bg-soc-raised"
+                    className={`grid grid-cols-[72px_100px_1fr_140px_68px] items-center gap-2 rounded-lg px-2 py-1 text-xs ${
+                      anchor ? "bg-destructive/10" : "hover:bg-[var(--overlay-light)]"
                     }`}
                   >
-                    <span className={`mono ${anchor ? "text-soc-danger" : "text-soc-faint"}`}>
+                    <span className={`mono ${anchor ? "font-semibold text-destructive-text" : "text-muted-foreground"}`}>
                       {anchor ? "ALERT" : duration(item.offset_seconds)}
                     </span>
-                    <span className="mono text-soc-muted">{lanlTime(item.timestamp, false)}</span>
+                    <span className="mono text-muted-foreground">{lanlTime(item.timestamp, false)}</span>
                     <span className="mono truncate">
-                      {item.source} <span className="text-soc-faint">→</span> {item.destination}
-                      {!item.success && <span className="ml-1 text-[10.5px] text-soc-warn">FAIL</span>}
+                      {item.source} <span className="text-muted-foreground">→</span> {item.destination}
+                      {!item.success && <span className="ml-1 text-[10.5px] font-semibold text-warning-text">FAIL</span>}
                     </span>
-                    <span className="truncate text-soc-muted" title={item.user}>
+                    <span className="truncate text-muted-foreground" title={item.user}>
                       {item.user}
                     </span>
-                    <span className={`mono text-right tabular-nums ${item.alert ? "text-soc-danger" : "text-soc-faint"}`}>
+                    <span className={`mono text-right tabular-nums ${item.alert ? "text-destructive-text" : "text-muted-foreground"}`}>
                       {item.score.toFixed(3)}
                     </span>
                   </div>
@@ -348,7 +350,7 @@ function Case({ eventId }: { eventId: string }) {
       <Card title="Ground-truth status">
         <div className="flex flex-wrap items-center gap-3">
           <GroundTruthBadge value={event.ground_truth} />
-          <span className="text-[12.5px] text-soc-muted">
+          <span className="text-sm text-muted-foreground">
             {event.ground_truth
               ? "This event matches a LANL redteam record on (timestamp, user, source, destination)."
               : "No LANL redteam record matches this event exactly."}{" "}
@@ -379,12 +381,12 @@ function ScoreGauge({ score, threshold }: { score: number; threshold: number }) 
   const [ex, ey] = point(angle, 46);
   const [tx, ty] = point(t, 52);
   const band = severityBand(score, threshold);
-  const stroke = band ? SEVERITY_STROKE[band] : "#22d3ee";
-  const textTone = band ? SEVERITY_TEXT[band] : "text-soc-accent";
+  const stroke = band ? SEVERITY_STROKE[band] : "var(--primary)";
+  const textTone = band ? SEVERITY_TEXT[band] : "text-primary";
   return (
     <div className="flex shrink-0 items-center gap-3">
       <svg viewBox="0 0 120 68" className="h-[68px] w-[120px]" aria-hidden="true">
-        <path d="M14 60 A46 46 0 0 1 106 60" fill="none" stroke="#1e242e" strokeWidth="9" strokeLinecap="round" />
+        <path d="M14 60 A46 46 0 0 1 106 60" fill="none" stroke="var(--muted)" strokeWidth="9" strokeLinecap="round" />
         <path
           d={`M14 60 A46 46 0 0 1 ${ex} ${ey}`}
           fill="none"
@@ -393,15 +395,15 @@ function ScoreGauge({ score, threshold }: { score: number; threshold: number }) 
           strokeLinecap="round"
           className="transition-[stroke,opacity] duration-500 motion-reduce:transition-none"
         />
-        <line x1={tx} y1={ty} x2={point(t, 38)[0]} y2={point(t, 38)[1]} stroke="#eab308" strokeWidth="2" />
+        <line x1={tx} y1={ty} x2={point(t, 38)[0]} y2={point(t, 38)[1]} stroke="var(--warning)" strokeWidth="2" />
       </svg>
       <div>
         <div className={`font-mono text-[22px] font-semibold tabular-nums ${textTone}`}>
           {pct(score, 2)}
         </div>
-        <div className="text-[11.5px] text-soc-muted">
-          prob <span className="mono text-soc-text">{score.toFixed(4)}</span> · thr{" "}
-          <span className="mono text-soc-warn">{threshold.toFixed(5)}</span>
+        <div className="text-xs text-muted-foreground">
+          prob <span className="mono text-foreground">{score.toFixed(4)}</span> · thr{" "}
+          <span className="mono text-warning-text">{threshold.toFixed(5)}</span>
         </div>
       </div>
     </div>
@@ -411,8 +413,10 @@ function ScoreGauge({ score, threshold }: { score: number; threshold: number }) 
 function HostChip({ name, active = false }: { name: string; active?: boolean }) {
   return (
     <div
-      className={`mono shrink-0 rounded border px-2.5 py-1.5 text-[12px] ${
-        active ? "border-soc-danger/60 bg-soc-danger/10 text-soc-danger" : "border-soc-line bg-soc-raised text-soc-text"
+      className={`mono shrink-0 rounded-lg border px-2.5 py-1.5 text-xs ${
+        active
+          ? "border-destructive/40 bg-destructive/10 font-medium text-destructive-text"
+          : "border-border bg-surface-background text-foreground"
       }`}
     >
       {name}
@@ -445,7 +449,7 @@ function Triage({ alert }: { alert: AlertRecord }) {
   };
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-soc-line pt-3">
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3.5">
       <span className="label mr-1">Triage</span>
       <select
         aria-label="Alert triage status"
@@ -469,7 +473,7 @@ function Triage({ alert }: { alert: AlertRecord }) {
       <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
         {saving ? "Saving…" : "Save"}
       </button>
-      {saved && <span className="text-[11px] text-soc-faint">saved {new Date(saved).toLocaleTimeString()}</span>}
+      {saved && <span className="text-xs text-muted-foreground">saved {new Date(saved).toLocaleTimeString()}</span>}
       {error && <ErrorNote error={error} />}
     </div>
   );

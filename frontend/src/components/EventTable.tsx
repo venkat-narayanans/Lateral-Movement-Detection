@@ -22,19 +22,19 @@ export function EventTable({
   selectedId?: string | null;
   dense?: boolean;
 }) {
-  const padY = dense ? "py-1" : "py-1.5";
+  const padY = dense ? "py-1.5" : "py-2";
   return (
     <div className="w-full overflow-x-auto">
-      <table className={`w-full ${showStatus ? "min-w-[520px]" : "min-w-[460px]"} text-left text-[12px]`}>
-        <thead className="sticky top-0 z-10 bg-soc-panel">
-          <tr className="border-b border-soc-line text-[11.5px] font-medium text-soc-muted">
-            <th className="whitespace-nowrap px-2 py-2 font-medium">Time</th>
-            <th className="whitespace-nowrap px-1.5 py-2 font-medium">User</th>
-            <th className="whitespace-nowrap px-1.5 py-2 font-medium">Route</th>
-            <th className="whitespace-nowrap px-1.5 py-2 font-medium">Score</th>
-            <th className="whitespace-nowrap px-1.5 py-2 font-medium">Severity</th>
-            <th className="whitespace-nowrap px-1.5 py-2 font-medium">Truth</th>
-            {showStatus && <th className="whitespace-nowrap px-2 py-2 font-medium">Status</th>}
+      <table className={`w-full ${showStatus ? "min-w-[490px]" : "min-w-[430px]"} text-left text-xs`}>
+        <thead className="sticky top-0 z-10 bg-card">
+          <tr className="border-b border-border text-xs font-medium text-muted-foreground">
+            <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">Time</th>
+            <th className="whitespace-nowrap px-1.5 py-2.5 font-medium">User</th>
+            <th className="whitespace-nowrap px-1.5 py-2.5 font-medium">Route</th>
+            <th className="whitespace-nowrap px-1.5 py-2.5 font-medium">Score</th>
+            <th className="whitespace-nowrap px-1.5 py-2.5 font-medium">Severity</th>
+            <th className="whitespace-nowrap px-1.5 py-2.5 font-medium">Truth</th>
+            {showStatus && <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">Status</th>}
           </tr>
         </thead>
         <tbody>
@@ -45,19 +45,19 @@ export function EventTable({
               <tr
                 key={event.event_id}
                 className={`table-row border-l-2 ${
-                  selected ? "border-l-soc-accent bg-soc-accent/10" : "border-l-transparent"
+                  selected ? "border-l-primary bg-primary/5" : "border-l-transparent"
                 } ${
                   flashKey ? (event.alert ? "motion-safe:animate-flashDanger" : "motion-safe:animate-fadeIn") : ""
                 }`}
               >
-                <td className={`mono whitespace-nowrap px-2 ${padY} text-soc-muted`} title={lanlTime(event.timestamp)}>
+                <td className={`mono whitespace-nowrap px-2.5 ${padY} text-muted-foreground`} title={lanlTime(event.timestamp)}>
                   {lanlTime(event.timestamp, false)}
                 </td>
-                <td className={`max-w-[118px] px-1.5 ${padY} text-soc-text`} title={event.user}>
+                <td className={`max-w-[104px] px-1.5 ${padY} text-foreground`} title={event.user}>
                   <div className="flex items-center gap-1">
                     <span className="min-w-0 truncate">{event.user}</span>
                     {!event.success && (
-                      <span className="shrink-0 text-[10px] font-semibold text-soc-warn">FAIL</span>
+                      <span className="shrink-0 text-[10px] font-semibold text-warning-text">FAIL</span>
                     )}
                   </div>
                 </td>
@@ -67,7 +67,7 @@ export function EventTable({
                       type="button"
                       onClick={() => onSelect(event)}
                       aria-label={`Inspect ${event.source} to ${event.destination} by ${event.user}`}
-                      className="rounded px-1 -mx-1 text-left transition-colors hover:text-soc-accent hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70"
+                      className="rounded px-1 -mx-1 text-left transition-colors hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <Hosts source={event.source} destination={event.destination} />
                     </button>
@@ -82,10 +82,10 @@ export function EventTable({
                   <SeverityBadge severity={event.severity} />
                 </td>
                 <td className={`whitespace-nowrap px-1.5 ${padY}`}>
-                  {event.ground_truth ? <GroundTruthBadge value /> : <span className="text-soc-faint">—</span>}
+                  {event.ground_truth ? <GroundTruthBadge value /> : <span className="text-muted-foreground/60">—</span>}
                 </td>
                 {showStatus && (
-                  <td className={`whitespace-nowrap px-2 ${padY}`}>
+                  <td className={`whitespace-nowrap px-2.5 ${padY}`}>
                     {status ? <StatusBadge status={status} /> : null}
                   </td>
                 )}
@@ -103,8 +103,8 @@ export function AlertListItem({ alert, active }: { alert: AlertRecord; active?: 
     <Link
       href={`/investigation?id=${encodeURIComponent(alert.event_id)}`}
       data-event-id={alert.event_id}
-      className={`block border-b border-l-2 border-soc-line/80 px-4 py-2.5 transition-colors hover:bg-soc-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-soc-accent/70 ${
-        active ? "border-l-soc-accent bg-soc-accent/10" : "border-l-transparent"
+      className={`block border-b border-l-2 border-border/80 px-4 py-3 transition-colors hover:bg-[var(--overlay-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 ${
+        active ? "border-l-primary bg-primary/5" : "border-l-transparent"
       }`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -112,15 +112,15 @@ export function AlertListItem({ alert, active }: { alert: AlertRecord; active?: 
           <SeverityBadge severity={alert.severity} />
           {alert.ground_truth && <GroundTruthBadge value />}
         </div>
-        <span className="mono text-soc-faint">{lanlTime(alert.timestamp)}</span>
+        <span className="mono text-muted-foreground">{lanlTime(alert.timestamp)}</span>
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <Hosts source={alert.source} destination={alert.destination} />
-        <span className={`mono tabular-nums ${alert.severity ? SEVERITY_TEXT[alert.severity] : "text-soc-muted"}`}>
+        <span className={`mono tabular-nums ${alert.severity ? SEVERITY_TEXT[alert.severity] : "text-muted-foreground"}`}>
           {alert.score.toFixed(3)}
         </span>
       </div>
-      <div className="mt-0.5 truncate text-[11.5px] text-soc-muted">{alert.user}</div>
+      <div className="mt-0.5 truncate text-xs text-muted-foreground">{alert.user}</div>
     </Link>
   );
 }

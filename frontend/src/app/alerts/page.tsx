@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { api, patch, type AlertDetail, type AlertList, type AlertRecord, type Severity, type TriageStatus } from "@/lib/api";
 import { useReplay } from "@/lib/replay";
 import { DEFAULT_THRESHOLD, useStatus } from "@/lib/status";
 import { FEATURE_HELP, SEVERITY_TEXT, STATUS_LABEL, lanlTime, num } from "@/lib/format";
 import { EventTable } from "@/components/EventTable";
-import { Card, Empty, ErrorNote, GroundTruthBadge, InvestigateLink, KeyValue, Provenance, SeverityBadge, Spinner } from "@/components/ui";
-import { PageTitle } from "@/components/ui";
+import {
+  Card,
+  Empty,
+  ErrorNote,
+  GroundTruthBadge,
+  InvestigateLink,
+  KeyValue,
+  PageTitle,
+  Provenance,
+  SeverityBadge,
+  Spinner,
+} from "@/components/ui";
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 const PAGE = 100;
@@ -27,15 +38,29 @@ interface Filters {
 const EMPTY: Filters = { q: "", user: "", source: "", destination: "", severity: "", status: "", ground_truth: "", from: "", to: "" };
 
 export default function AlertsPage() {
+  return (
+    <Suspense fallback={<Empty><Spinner /></Empty>}>
+      <AlertsContent />
+    </Suspense>
+  );
+}
+
+function AlertsContent() {
+  const searchParams = useSearchParams();
+  const initialQ = searchParams.get("q") ?? "";
   const { alertVersion, replay } = useReplay();
   const status = useStatus();
   const threshold = status?.model.threshold ?? DEFAULT_THRESHOLD;
-  const [filters, setFilters] = useState<Filters>(EMPTY);
-  const [debounced, setDebounced] = useState<Filters>(EMPTY);
+  const [filters, setFilters] = useState<Filters>({ ...EMPTY, q: initialQ });
+  const [debounced, setDebounced] = useState<Filters>({ ...EMPTY, q: initialQ });
   const [page, setPage] = useState(0);
   const [data, setData] = useState<AlertList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AlertRecord | null>(null);
+
+  useEffect(() => {
+    if (initialQ) setFilters((f) => ({ ...f, q: initialQ }));
+  }, [initialQ]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(filters), 250);
@@ -69,15 +94,15 @@ export default function AlertsPage() {
         subtitle="Replayed events scored at or above the frozen validation threshold"
         actions={
           data && (
-            <div className="text-right text-[12px] text-soc-muted">
-              <span className="text-[18px] font-semibold tabular-nums text-soc-text">{num(data.total)}</span> matching ·{" "}
+            <div className="text-right text-xs text-muted-foreground">
+              <span className="text-lg font-semibold tabular-nums text-title-foreground">{num(data.total)}</span> matching ·{" "}
               {num(data.revealed)} raised so far
             </div>
           )
         }
       />
 
-      <div className="panel space-y-2.5 p-3">
+      <div className="panel space-y-2.5 p-3.5">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
           <input
             aria-label="Search event id, user, or host"
@@ -137,7 +162,7 @@ export default function AlertsPage() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-soc-line/60 pt-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
           <span className="label">Severity</span>
           {SEVERITIES.map((severity) => (
             <button
@@ -145,14 +170,14 @@ export default function AlertsPage() {
               type="button"
               aria-pressed={filters.severity === severity}
               onClick={() => set("severity")(filters.severity === severity ? "" : severity)}
-              className={`rounded border px-2 py-0.5 text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 ${
+              className={`rounded-lg border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                 filters.severity === severity
-                  ? "border-soc-accent bg-soc-accent/10"
-                  : "border-soc-line hover:border-soc-lineStrong"
+                  ? "border-primary bg-primary/10"
+                  : "border-border hover:border-border-strong"
               }`}
             >
               <SeverityBadge severity={severity} />{" "}
-              <span className="ml-1 tabular-nums text-soc-muted">{data?.severity_counts[severity] ?? 0}</span>
+              <span className="ml-1 tabular-nums text-muted-foreground">{data?.severity_counts[severity] ?? 0}</span>
             </button>
           ))}
           <span className="label lg:ml-3">Time range (s)</span>
@@ -171,18 +196,18 @@ export default function AlertsPage() {
             onChange={(e) => set("to")(e.target.value)}
           />
           {[5, 15, 60].map((m) => (
-            <button key={m} type="button" className="btn h-7" onClick={() => quickRange(m)}>
+            <button key={m} type="button" className="btn h-7 px-2.5 text-xs" onClick={() => quickRange(m)}>
               Last {m}m
             </button>
           ))}
           {filters.from && (
-            <span className="mono text-[11px] text-soc-faint">from {lanlTime(Number(filters.from))}</span>
+            <span className="mono text-xs text-muted-foreground">from {lanlTime(Number(filters.from))}</span>
           )}
         </div>
       </div>
       <ErrorNote error={error} />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_336px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_310px]">
         <Card bodyClass="p-0" className="min-w-0">
           <div className="max-h-[calc(100vh-330px)] overflow-y-auto">
             {data ? (
@@ -204,17 +229,17 @@ export default function AlertsPage() {
             )}
           </div>
           {data && data.total > PAGE && (
-            <div className="flex items-center justify-between border-t border-soc-line px-3 py-2 text-[12px] text-soc-muted">
+            <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
               <span className="tabular-nums">
                 {page * PAGE + 1}–{Math.min((page + 1) * PAGE, data.total)} of {num(data.total)}
               </span>
               <div className="flex gap-2">
-                <button type="button" className="btn h-7" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                <button type="button" className="btn h-7 text-xs" disabled={page === 0} onClick={() => setPage(page - 1)}>
                   Previous
                 </button>
                 <button
                   type="button"
-                  className="btn h-7"
+                  className="btn h-7 text-xs"
                   disabled={(page + 1) * PAGE >= data.total}
                   onClick={() => setPage(page + 1)}
                 >
@@ -225,7 +250,7 @@ export default function AlertsPage() {
           )}
         </Card>
 
-        <div className="min-w-0 xl:sticky xl:top-0 xl:self-start">
+        <div className="min-w-0 xl:sticky xl:top-24 xl:self-start">
           {selected ? (
             <AlertDrawer key={selected.event_id} alert={selected} onUpdated={(updated) => setSelected(updated)} />
           ) : (
@@ -277,7 +302,7 @@ function AlertDrawer({ alert, onUpdated }: { alert: AlertRecord; onUpdated: (ale
   return (
     <Card
       title={
-        <span className="mono">
+        <span className="mono text-sm">
           {alert.source} → {alert.destination}
         </span>
       }
@@ -293,11 +318,11 @@ function AlertDrawer({ alert, onUpdated }: { alert: AlertRecord; onUpdated: (ale
           items={[
             ["Time", <span key="t" className="mono">{lanlTime(alert.timestamp)}</span>],
             ["User", alert.user],
-            ["Score", <span key="s" className={`mono ${alert.severity ? SEVERITY_TEXT[alert.severity] : "text-soc-muted"}`}>{alert.score.toFixed(4)}</span>],
-            ["Authentication", alert.success ? "Success" : <span key="f" className="text-soc-warn">Failed</span>],
+            ["Score", <span key="s" className={`mono font-medium ${alert.severity ? SEVERITY_TEXT[alert.severity] : "text-muted-foreground"}`}>{alert.score.toFixed(4)}</span>],
+            ["Authentication", alert.success ? "Success" : <span key="f" className="text-warning-text">Failed</span>],
           ]}
         />
-        <div className="space-y-2 border-t border-soc-line pt-3">
+        <div className="space-y-2 border-t border-border pt-3">
           <label className="block space-y-1">
             <span className="label block">Investigation status</span>
             <select
@@ -325,18 +350,18 @@ function AlertDrawer({ alert, onUpdated }: { alert: AlertRecord; onUpdated: (ale
             {saving ? "Saving…" : "Save status"}
           </button>
           {alert.status_updated && (
-            <p className="text-[11px] text-soc-faint">Last updated {new Date(alert.status_updated).toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">Last updated {new Date(alert.status_updated).toLocaleString()}</p>
           )}
           <ErrorNote error={error} />
         </div>
-        <div className="border-t border-soc-line pt-3">
+        <div className="border-t border-border pt-3">
           <div className="label mb-1.5">Non-zero behavioural features ({top.length})</div>
           {detail ? (
             <div className="max-h-[190px] space-y-1 overflow-y-auto pr-1">
               {top.map((f) => (
-                <div key={f.name} className="flex justify-between gap-3 text-[11.5px]" title={FEATURE_HELP[f.name]}>
-                  <span className="truncate text-soc-muted">{f.name}</span>
-                  <span className="mono text-soc-text">{Number.isInteger(f.value) ? f.value : f.value.toFixed(2)}</span>
+                <div key={f.name} className="flex justify-between gap-3 text-xs" title={FEATURE_HELP[f.name]}>
+                  <span className="truncate text-muted-foreground">{f.name}</span>
+                  <span className="mono text-foreground">{Number.isInteger(f.value) ? f.value : f.value.toFixed(2)}</span>
                 </div>
               ))}
             </div>

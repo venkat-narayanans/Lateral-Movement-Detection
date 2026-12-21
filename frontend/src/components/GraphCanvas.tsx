@@ -3,53 +3,111 @@
 import { useEffect, useRef, useState } from "react";
 import type { Core } from "cytoscape";
 import type { GraphEdge, GraphNode } from "@/lib/api";
+import { useTheme } from "@/lib/theme";
 
 type StyleRule = { selector: string; style: Record<string, unknown> };
 
-const STYLE: StyleRule[] = [
-  {
-    selector: "node",
-    style: {
-      "background-color": "#112a36",
-      "border-width": 1.3,
-      "border-color": "#22d3ee",
-      width: "data(size)",
-      height: "data(size)",
-      label: "",
-      "font-size": 9.5,
-      "font-family": "JetBrains Mono, ui-monospace, Consolas, monospace",
-      color: "#eef2f6",
-      "text-valign": "bottom",
-      "text-margin-y": 4,
-      "text-outline-width": 2.5,
-      "text-outline-color": "#080a0d",
-      "transition-property": "opacity, border-color, border-width",
-      "transition-duration": 180,
+function buildStyle(dark: boolean): StyleRule[] {
+  return [
+    {
+      selector: "node",
+      style: {
+        "background-color": dark ? "#1d3247" : "#e8f3fc",
+        "border-width": 1.4,
+        "border-color": dark ? "#3b9ef0" : "#1b8ce8",
+        width: "data(size)",
+        height: "data(size)",
+        label: "",
+        "font-size": 9.5,
+        "font-family": "Geist Mono, ui-monospace, Consolas, monospace",
+        color: dark ? "#fafafa" : "#18181b",
+        "text-valign": "bottom",
+        "text-margin-y": 4,
+        "text-outline-width": 2.5,
+        "text-outline-color": dark ? "#1c1c1f" : "#ffffff",
+        "transition-property": "opacity, border-color, border-width",
+        "transition-duration": 180,
+      },
     },
-  },
-  { selector: 'node[kind = "user"]', style: { shape: "diamond", "background-color": "#2a193f", "border-color": "#c084fc" } },
-  { selector: "node[alerts > 0]", style: { "border-color": "#f43f5e", "border-width": 2.6, label: "data(label)" } },
-  { selector: "node.hover, node:selected, node.focus", style: { label: "data(label)", "border-width": 3, "border-color": "#eef2f6", "z-index": 20 } },
-  {
-    selector: "edge",
-    style: {
-      width: "data(width)",
-      "line-color": "#263140",
-      "target-arrow-color": "#263140",
-      "target-arrow-shape": "triangle",
-      "arrow-scale": 0.72,
-      "curve-style": "bezier",
-      opacity: 0.88,
-      "transition-property": "opacity, line-color",
-      "transition-duration": 180,
+    {
+      selector: 'node[kind = "user"]',
+      style: {
+        shape: "diamond",
+        "background-color": dark ? "#3a1b2e" : "#fce7f3",
+        "border-color": dark ? "#f43d93" : "#ef0c78",
+      },
     },
-  },
-  { selector: 'edge[relation = "identity"]', style: { "line-style": "dashed", "line-color": "#583c7a", "target-arrow-color": "#583c7a", opacity: 0.6 } },
-  { selector: "edge[alerts > 0]", style: { "line-color": "#f43f5e", "target-arrow-color": "#f43f5e", opacity: 1, "z-index": 10, width: 3 } },
-  { selector: "edge[ground_truth > 0].truth", style: { "line-color": "#c084fc", "target-arrow-color": "#c084fc", width: 3.2, opacity: 1, "z-index": 11 } },
-  { selector: "edge:selected", style: { "line-color": "#eef2f6", "target-arrow-color": "#eef2f6", width: 3.5 } },
-  { selector: ".faded", style: { opacity: 0.08 } },
-];
+    {
+      selector: "node[alerts > 0]",
+      style: {
+        "border-color": dark ? "#ef4444" : "#dc2626",
+        "border-width": 2.6,
+        label: "data(label)",
+      },
+    },
+    {
+      selector: "node.hover, node:selected, node.focus",
+      style: {
+        label: "data(label)",
+        "border-width": 3,
+        "border-color": dark ? "#fafafa" : "#18181b",
+        "z-index": 20,
+      },
+    },
+    {
+      selector: "edge",
+      style: {
+        width: "data(width)",
+        "line-color": dark ? "#3f3f46" : "#d4d4d8",
+        "target-arrow-color": dark ? "#3f3f46" : "#d4d4d8",
+        "target-arrow-shape": "triangle",
+        "arrow-scale": 0.72,
+        "curve-style": "bezier",
+        opacity: 0.9,
+        "transition-property": "opacity, line-color",
+        "transition-duration": 180,
+      },
+    },
+    {
+      selector: 'edge[relation = "identity"]',
+      style: {
+        "line-style": "dashed",
+        "line-color": dark ? "#a855f7" : "#c084fc",
+        "target-arrow-color": dark ? "#a855f7" : "#c084fc",
+        opacity: 0.6,
+      },
+    },
+    {
+      selector: "edge[alerts > 0]",
+      style: {
+        "line-color": dark ? "#ef4444" : "#dc2626",
+        "target-arrow-color": dark ? "#ef4444" : "#dc2626",
+        opacity: 1,
+        "z-index": 10,
+        width: 3,
+      },
+    },
+    {
+      selector: "edge[ground_truth > 0].truth",
+      style: {
+        "line-color": dark ? "#f43d93" : "#ef0c78",
+        "target-arrow-color": dark ? "#f43d93" : "#ef0c78",
+        width: 3.2,
+        opacity: 1,
+        "z-index": 11,
+      },
+    },
+    {
+      selector: "edge:selected",
+      style: {
+        "line-color": dark ? "#fafafa" : "#18181b",
+        "target-arrow-color": dark ? "#fafafa" : "#18181b",
+        width: 3.5,
+      },
+    },
+    { selector: ".faded", style: { opacity: 0.1 } },
+  ];
+}
 
 export interface GraphCanvasProps {
   nodes: GraphNode[];
@@ -66,6 +124,7 @@ export interface GraphCanvasProps {
 
 export function GraphCanvas(props: GraphCanvasProps) {
   const { nodes, edges, showIdentity, highlightSuspicious, showTruth = false, selectedId, fitKey } = props;
+  const { resolved } = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
   const handlers = useRef(props);
@@ -81,7 +140,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const instance = cytoscape({
         container: container.current,
         elements: [],
-        style: STYLE as never,
+        style: buildStyle(resolved === "dark") as never,
         wheelSensitivity: 0.25,
         minZoom: 0.1,
         maxZoom: 5,
@@ -102,7 +161,12 @@ export function GraphCanvas(props: GraphCanvasProps) {
       cy.current?.destroy();
       cy.current = null;
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!cy.current) return;
+    cy.current.style(buildStyle(resolved === "dark") as never);
+  }, [resolved, ready]);
 
   // Sync elements, keeping existing positions so refreshes do not jump.
   useEffect(() => {
@@ -145,7 +209,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
       }
     });
 
-    // Seed each new node beside an already-placed neighbour.
     for (const id of added) {
       const node = instance.getElementById(id);
       const anchor = node.neighborhood("node").filter((n) => !added.includes(n.id())).first();
@@ -176,7 +239,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
     }
   }, [nodes, edges, showIdentity, fitKey, ready]);
 
-  // Suspicious-path highlight, ground-truth overlay and selection.
   useEffect(() => {
     const instance = cy.current;
     if (!instance) return;
@@ -203,7 +265,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   return (
     <div className="relative h-full w-full">
       <div ref={container} className="absolute inset-0" />
-      <div className="pointer-events-none absolute bottom-2 left-2 flex gap-2">
+      <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex gap-1.5">
         {[
           ["+", "Zoom in", () => cy.current?.zoom({ level: (cy.current?.zoom() ?? 1) * 1.25, renderedPosition: center(cy.current) })],
           ["−", "Zoom out", () => cy.current?.zoom({ level: (cy.current?.zoom() ?? 1) / 1.25, renderedPosition: center(cy.current) })],
@@ -214,7 +276,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
             type="button"
             aria-label={aria as string}
             onClick={action as () => void}
-            className="pointer-events-auto h-7 min-w-7 rounded border border-soc-line bg-soc-panel/95 px-2 text-[12px] text-soc-muted transition-colors hover:text-soc-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70"
+            className="btn pointer-events-auto h-7 min-w-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             {label as string}
           </button>

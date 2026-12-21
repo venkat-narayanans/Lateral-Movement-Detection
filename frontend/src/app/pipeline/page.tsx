@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { api, type Pipeline } from "@/lib/api";
 import { useReplay } from "@/lib/replay";
 import { num } from "@/lib/format";
-import { Card, Empty, KeyValue, Provenance, Spinner } from "@/components/ui";
-import { PageTitle } from "@/components/ui";
+import { Card, Empty, KeyValue, PageTitle, Provenance, Spinner } from "@/components/ui";
 
 const MODULES: Record<string, { modules: string[]; explain: string; summary?: string }> = {
   lanl: {
@@ -87,62 +86,70 @@ export default function PipelinePage() {
         subtitle="How a raw LANL record becomes an explained alert, with live counts from the running backend"
       />
 
-      <div className="panel p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-soc-muted">
-          <span>8-stage detection flow (select a stage to inspect modules and live counts)</span>
-          <span className={`shrink-0 whitespace-nowrap ${flowing ? "text-soc-ok" : "text-soc-faint"}`}>
+      <Card
+        title="8-stage detection flow"
+        subtitle="Select a stage to inspect implementing modules and live counts"
+        actions={
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-background px-2.5 py-1 text-xs font-medium ${
+              flowing ? "text-success-text" : "text-muted-foreground"
+            }`}
+          >
+            <span className={`size-2 rounded-full ${flowing ? "bg-success" : "bg-muted-foreground/50"}`} />
             {flowing ? "Replay active" : "Replay paused"}
           </span>
-        </div>
+        }
+      >
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {data.stages.map((stage, i) => {
             const entries = Object.entries(stage.stats).slice(0, 2);
             const fallbackSummary = MODULES[stage.key]?.summary;
+            const isSelected = active === stage.key;
             return (
               <button
                 key={stage.key}
                 type="button"
-                aria-pressed={active === stage.key}
+                aria-pressed={isSelected}
                 onClick={() => setActive(stage.key)}
-                className={`flex h-full w-full flex-col rounded border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 ${
-                  active === stage.key
-                    ? "border-soc-accent bg-soc-accent/10"
+                className={`flex h-full w-full flex-col rounded-xl border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                  isSelected
+                    ? "border-primary bg-primary/[0.06] shadow-xs"
                     : stage.key === "alert"
-                      ? "border-soc-danger/45 bg-soc-danger/5 hover:border-soc-danger/80"
-                      : "border-soc-line bg-soc-raised hover:border-soc-lineStrong"
+                      ? "border-destructive/30 bg-destructive/[0.04] hover:border-destructive/60"
+                      : "border-border bg-surface-background hover:border-border-strong"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="mono text-[11px] text-soc-faint">Stage {String(i + 1).padStart(2, "0")}</span>
+                  <span className="mono text-xs text-muted-foreground">Stage {String(i + 1).padStart(2, "0")}</span>
                   {i < data.stages.length - 1 && (
-                    <span className="text-[11px] text-soc-faint" aria-hidden="true">→</span>
+                    <span className="text-xs text-muted-foreground" aria-hidden="true">→</span>
                   )}
                 </div>
-                <span className={`mt-1 text-[13px] font-semibold ${stage.key === "alert" ? "text-soc-danger" : "text-soc-text"}`}>
+                <span className={`mt-1 text-sm font-semibold ${stage.key === "alert" ? "text-destructive-text" : "text-title-foreground"}`}>
                   {stage.title}
                 </span>
                 <span className="mt-2 space-y-0.5">
                   {entries.length > 0 ? (
                     entries.map(([key, value]) => (
-                      <span key={key} className="block text-[11px] text-soc-muted">
-                        <span className="mono tabular-nums text-soc-text">{formatStat(key, value)}</span>{" "}
-                        <span className="text-soc-faint">{STAT_LABELS[key] ?? key}</span>
+                      <span key={key} className="block text-xs text-muted-foreground">
+                        <span className="mono font-medium tabular-nums text-foreground">{formatStat(key, value)}</span>{" "}
+                        <span>{STAT_LABELS[key] ?? key}</span>
                       </span>
                     ))
                   ) : (
-                    <span className="block text-[11px] text-soc-muted">{fallbackSummary ?? "On demand"}</span>
+                    <span className="block text-xs text-muted-foreground">{fallbackSummary ?? "On demand"}</span>
                   )}
                 </span>
               </button>
             );
           })}
         </div>
-      </div>
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card title={selected.title} subtitle={selected.detail}>
-          <p className="text-[12.5px] leading-relaxed text-soc-muted">{MODULES[selected.key]?.explain}</p>
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <p className="text-sm leading-relaxed text-muted-foreground">{MODULES[selected.key]?.explain}</p>
+          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 md:grid-cols-2">
             <div>
               <div className="label mb-2">Live statistics</div>
               {Object.keys(selected.stats).length ? (
@@ -153,14 +160,14 @@ export default function PipelinePage() {
                   ])}
                 />
               ) : (
-                <span className="text-[12px] text-soc-muted">Computed on demand per event.</span>
+                <span className="text-xs text-muted-foreground">Computed on demand per event.</span>
               )}
             </div>
             <div>
               <div className="label mb-2">Implemented in</div>
-              <ul className="space-y-1">
+              <ul className="space-y-1.5">
                 {MODULES[selected.key]?.modules.map((m) => (
-                  <li key={m} className="mono text-[11.5px] text-soc-accent">{m}</li>
+                  <li key={m} className="mono text-xs font-medium text-primary">{m}</li>
                 ))}
               </ul>
             </div>

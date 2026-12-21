@@ -2,45 +2,150 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Axon-inspired neutral light & dark design tokens */
 :root {
+  color-scheme: light;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --bg-rgb: 255 255 255;
+  --fg-rgb: 24 24 27;
+  --card-rgb: 255 255 255;
+  --popover-rgb: 255 255 255;
+  --primary-rgb: 27 140 232;
+  --primary-fg-rgb: 250 250 250;
+  --secondary-rgb: 244 244 245;
+  --muted-rgb: 244 244 245;
+  --muted-fg-rgb: 113 113 122;
+
+  --destructive-rgb: 220 38 38;
+  --destructive-fg-rgb: 250 250 250;
+  --success-rgb: 23 166 115;
+  --warning-rgb: 234 88 12;
+  --info-rgb: 2 132 199;
+
+  --success-text-rgb: 17 128 89;
+  --warning-text-rgb: 194 65 12;
+  --info-text-rgb: 3 105 161;
+  --destructive-text-rgb: 185 28 28;
+
+  --title-fg-rgb: 24 24 27;
+  --subtitle-fg-rgb: 82 82 91;
+  --surface-bg-rgb: 250 250 250;
+
+  --border-rgb: 228 228 231;
+  --border-strong-rgb: 212 212 216;
+
+  --chart-1-rgb: 27 140 232;
+  --chart-2-rgb: 255 86 1;
+  --chart-3-rgb: 23 166 115;
+  --chart-4-rgb: 239 12 120;
+  --chart-5-rgb: 249 108 216;
+
+  --background: rgb(var(--bg-rgb));
+  --foreground: rgb(var(--fg-rgb));
+  --card: rgb(var(--card-rgb));
+  --card-foreground: rgb(var(--fg-rgb));
+  --popover: rgb(var(--popover-rgb));
+  --popover-foreground: rgb(var(--fg-rgb));
+  --primary: rgb(var(--primary-rgb));
+  --primary-foreground: rgb(var(--primary-fg-rgb));
+  --secondary: rgb(var(--secondary-rgb));
+  --secondary-foreground: rgb(var(--fg-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --muted-foreground: rgb(var(--muted-fg-rgb));
+  --destructive: rgb(var(--destructive-rgb));
+  --success: rgb(var(--success-rgb));
+  --warning: rgb(var(--warning-rgb));
+  --info: rgb(var(--info-rgb));
+  --border: rgb(var(--border-rgb));
+  --border-strong: rgb(var(--border-strong-rgb));
+  --chart-1: rgb(var(--chart-1-rgb));
+  --chart-2: rgb(var(--chart-2-rgb));
+  --chart-3: rgb(var(--chart-3-rgb));
+  --chart-4: rgb(var(--chart-4-rgb));
+  --chart-5: rgb(var(--chart-5-rgb));
+
+  --overlay-lighter: rgba(24, 24, 27, 0.02);
+  --overlay-light: rgba(24, 24, 27, 0.04);
+  --overlay-medium: rgba(24, 24, 27, 0.08);
+  --overlay-strong: rgba(24, 24, 27, 0.12);
+
+  --control-raised: #ffffff;
+  --control-raised-hover: #f7f7f8;
+  --shadow-button: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --card-shadow: 0 1px 2px -1px rgba(0, 0, 0, 0.06), 0 2px 5px 0 rgba(0, 0, 0, 0.03);
+  --popover-shadow: 0 0 0 1px rgba(24, 24, 27, 0.03), 0 2px 4px rgba(0, 0, 0, 0.06), 0 10px 24px -6px rgba(0, 0, 0, 0.12);
+}
+
+.dark {
   color-scheme: dark;
-  --soc-bg: #080a0d;
-  --soc-rail: #0b0e12;
-  --soc-panel: #0f1318;
-  --soc-raised: #161b22;
-  --soc-line: #1e242e;
-  --soc-line-strong: #2e3746;
-  --soc-text: #eef2f6;
-  --soc-muted: #96a2b4;
-  --soc-faint: #6c788b;
-  --soc-accent: #22d3ee;
-  --soc-danger: #f43f5e;
-  --soc-high: #fb923c;
-  --soc-warn: #eab308;
-  --soc-low: #38bdf8;
-  --soc-ok: #10b981;
-  --soc-violet: #c084fc;
+
+  --bg-rgb: 20 20 22;
+  --fg-rgb: 250 250 250;
+  --card-rgb: 28 28 31;
+  --popover-rgb: 28 28 31;
+  --primary-rgb: 59 158 240;
+  --primary-fg-rgb: 250 250 250;
+  --secondary-rgb: 39 39 42;
+  --muted-rgb: 39 39 42;
+  --muted-fg-rgb: 161 161 170;
+
+  --destructive-rgb: 239 68 68;
+  --destructive-fg-rgb: 250 250 250;
+  --success-rgb: 43 189 136;
+  --warning-rgb: 249 115 22;
+  --info-rgb: 14 165 233;
+
+  --success-text-rgb: 74 222 128;
+  --warning-text-rgb: 251 146 60;
+  --info-text-rgb: 56 189 248;
+  --destructive-text-rgb: 248 113 113;
+
+  --title-fg-rgb: 250 250 250;
+  --subtitle-fg-rgb: 212 212 216;
+  --surface-bg-rgb: 24 24 27;
+
+  --border-rgb: 46 46 52;
+  --border-strong-rgb: 63 63 70;
+
+  --chart-1-rgb: 59 158 240;
+  --chart-2-rgb: 255 116 51;
+  --chart-3-rgb: 43 189 136;
+  --chart-4-rgb: 244 61 147;
+  --chart-5-rgb: 251 134 222;
+
+  --overlay-lighter: rgba(250, 250, 250, 0.04);
+  --overlay-light: rgba(250, 250, 250, 0.07);
+  --overlay-medium: rgba(250, 250, 250, 0.12);
+  --overlay-strong: rgba(250, 250, 250, 0.18);
+
+  --control-raised: #222226;
+  --control-raised-hover: #2a2a2f;
+  --shadow-button: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --card-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.28);
+  --popover-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px -6px rgba(0, 0, 0, 0.55);
 }
 
 html,
 body {
-  background: var(--soc-bg);
-  color: var(--soc-text);
-  accent-color: var(--soc-accent);
+  background: var(--background);
+  color: var(--foreground);
+  accent-color: var(--primary);
 }
 
 body {
   font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--soc-line-strong) transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 ::selection {
-  background: rgba(34, 211, 238, 0.24);
+  background: rgb(var(--primary-rgb) / 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -56,28 +161,28 @@ body {
 
 @layer components {
   .panel {
-    @apply rounded-md border border-soc-line bg-soc-panel;
+    @apply rounded-xl bg-card text-card-foreground ring-1 ring-border shadow-[var(--card-shadow)];
   }
   .label {
-    @apply text-[11.5px] font-medium text-soc-muted;
+    @apply text-xs font-medium text-muted-foreground;
   }
   .input {
-    @apply h-8 rounded-md border border-soc-lineStrong/80 bg-soc-bg px-2.5 text-[12.5px] text-soc-text outline-none transition-colors placeholder:text-soc-faint focus-visible:border-soc-accent focus-visible:ring-1 focus-visible:ring-soc-accent/40;
+    @apply h-8 rounded-[10px] border border-border bg-[var(--control-raised)] px-2.5 text-[13px] text-foreground shadow-[var(--shadow-button)] outline-none transition-colors placeholder:text-muted-foreground/80 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25;
   }
   select.input {
-    @apply cursor-pointer pr-6;
+    @apply cursor-pointer pr-7;
   }
   .btn {
-    @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-soc-lineStrong/80 bg-soc-raised px-3 text-[12.5px] font-medium text-soc-text transition-colors duration-150 hover:border-soc-lineStrong hover:bg-[#1c232d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-border bg-[var(--control-raised)] px-3 text-[13px] font-medium text-title-foreground shadow-[var(--shadow-button)] transition-colors duration-150 hover:bg-[var(--control-raised-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply border-soc-accent/55 bg-soc-accent/15 text-soc-accent hover:border-soc-accent hover:bg-soc-accent/25;
+    @apply border-primary bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:border-primary/90;
   }
   .btn-danger {
-    @apply border-soc-danger/60 bg-soc-danger/10 text-soc-danger hover:border-soc-danger hover:bg-soc-danger/20;
+    @apply border-destructive/40 bg-destructive/10 text-destructive-text shadow-none hover:bg-destructive/15 hover:border-destructive/60;
   }
   .table-row {
-    @apply border-b border-soc-line/80 transition-colors hover:bg-soc-raised/75;
+    @apply border-b border-border/80 transition-colors hover:bg-[var(--overlay-light)];
   }
   .mono {
     @apply font-mono text-[12px];

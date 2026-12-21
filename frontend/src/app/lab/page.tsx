@@ -5,8 +5,7 @@ import { api, post, type Explanation, type LabEvent, type LabGraph, type LabStat
 import { pct } from "@/lib/format";
 import { LineChart, ShapBars } from "@/components/charts";
 import { GraphCanvas } from "@/components/GraphCanvas";
-import { Card, Empty, ErrorNote, Hosts, KeyValue, Provenance, ScoreBar, SeverityBadge, Spinner } from "@/components/ui";
-import { PageTitle } from "@/components/ui";
+import { Card, Empty, ErrorNote, Hosts, KeyValue, PageTitle, Provenance, ScoreBar, SeverityBadge, Spinner } from "@/components/ui";
 
 type Kind = "benign_activity" | "lateral_hop" | "fanout_sweep" | "failed_logons";
 
@@ -72,7 +71,6 @@ export default function LabPage() {
     setParams(Object.fromEntries(FIELDS[kind].map((f) => [f.key, f.initial])));
   }, [kind]);
 
-  // Walk the stage indicator through the pipeline for the newest event.
   const animate = useCallback((events: LabEvent[]) => {
     setLastRun(events);
     setStage(0);
@@ -134,12 +132,12 @@ export default function LabPage() {
         }
       />
 
-      <div className="flex items-start gap-3 rounded border border-soc-warn/45 bg-soc-warn/[0.06] px-4 py-3">
-        <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-soc-warn" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3">
+        <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0 text-warning-text" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M12 3 2 20h20L12 3zm0 6v5m0 3v.01" />
         </svg>
-        <div className="text-[12.5px] leading-relaxed text-soc-muted">
-          <span className="font-semibold text-soc-warn">Authorized local sandbox — synthetic events only.</span> Events here
+        <div className="text-sm leading-relaxed text-muted-foreground">
+          <span className="font-semibold text-warning-text">Authorized local sandbox — synthetic events only.</span> Events here
           are in-memory Python records: nothing touches a host, network, or credential. Lab data is isolated from the real
           LANL replay and never enters alerts or metrics. Because the detector was fitted on real W1 traffic, lab scores
           illustrate pipeline mechanics rather than detection accuracy.
@@ -157,17 +155,17 @@ export default function LabPage() {
                     type="button"
                     aria-pressed={kind === k}
                     onClick={() => setKind(k)}
-                    className={`rounded border px-2 py-1.5 text-left text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 ${
+                    className={`rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                       kind === k
-                        ? "border-soc-accent/80 bg-soc-accent/10 text-soc-text"
-                        : "border-soc-line text-soc-muted hover:text-soc-text"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-surface-background text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {TITLES[k]}
                   </button>
                 ))}
               </div>
-              <p className="text-[11.5px] text-soc-faint">{state?.scenarios[kind]}</p>
+              <p className="text-xs text-muted-foreground">{state?.scenarios[kind]}</p>
               {FIELDS[kind].map((field) => (
                 <label key={field.key} className="block">
                   <span className="label">{field.label}</span>
@@ -216,7 +214,7 @@ export default function LabPage() {
                 </label>
               ))}
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <label className="flex items-center gap-1.5 text-[12px] text-soc-muted">
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span>Delay (s)</span>
                   <input
                     className="input w-20"
@@ -225,7 +223,7 @@ export default function LabPage() {
                     onChange={(e) => setManual({ ...manual, advance: Number(e.target.value) })}
                   />
                 </label>
-                <label className="ml-auto flex items-center gap-1.5 text-[12px] text-soc-muted">
+                <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
                   <input
                     type="checkbox"
                     checked={!manual.success}
@@ -280,22 +278,22 @@ export default function LabPage() {
                 return (
                   <div
                     key={name}
-                    className={`rounded border p-2.5 transition-colors duration-200 motion-reduce:transition-none ${
+                    className={`rounded-xl border p-3 transition-colors duration-200 motion-reduce:transition-none ${
                       !reached
-                        ? "border-soc-line bg-soc-raised opacity-45"
+                        ? "border-border bg-surface-background opacity-50"
                         : alert
-                          ? "border-soc-danger/70 bg-soc-danger/10"
-                          : "border-soc-accent/55 bg-soc-accent/[0.07]"
+                          ? "border-destructive/45 bg-destructive/10"
+                          : "border-primary/40 bg-primary/[0.06]"
                     }`}
                   >
                     <div className="label">
                       {String(i + 1).padStart(2, "0")} · {name}
                     </div>
-                    <div className={`mono mt-1.5 text-[11.5px] font-medium ${alert ? "text-soc-danger" : "text-soc-text"}`}>
+                    <div className={`mono mt-1.5 text-xs font-medium ${alert ? "text-destructive-text" : "text-foreground"}`}>
                       {primary}
                     </div>
                     {secondary && (
-                      <div className={`mono mt-0.5 text-[10.5px] text-soc-muted ${name === "Alert" ? "capitalize" : ""}`}>
+                      <div className={`mono mt-0.5 text-[11px] text-muted-foreground ${name === "Alert" ? "capitalize" : ""}`}>
                         {secondary}
                       </div>
                     )}
@@ -312,10 +310,10 @@ export default function LabPage() {
                   xDomain={[1, lastRun.length]}
                   format={(v) => (Math.abs(v - Math.round(v)) < 1e-6 && v > 1 ? String(Math.round(v)) : v.toFixed(2))}
                   series={[
-                    { name: "detection score", color: "#22d3ee", points: lastRun.map((e, i) => ({ x: i + 1, y: e.score })) },
+                    { name: "detection score", color: "var(--chart-1)", points: lastRun.map((e, i) => ({ x: i + 1, y: e.score })) },
                     {
                       name: `threshold ${state?.threshold.toFixed(4)}`,
-                      color: "#eab308",
+                      color: "var(--warning)",
                       dashed: true,
                       points: [
                         { x: 1, y: state?.threshold ?? 0 },
@@ -370,31 +368,31 @@ export default function LabPage() {
           >
             <div className="max-h-[320px] overflow-x-auto overflow-y-auto">
               {state && state.recent.length ? (
-                <table className="w-full min-w-[560px] text-[12px]">
+                <table className="w-full min-w-[560px] text-xs">
                   <tbody>
                     {state.recent.map((event) => (
                       <tr
                         key={event.event_id}
-                        className={`table-row ${selected?.event_id === event.event_id ? "bg-soc-accent/10" : ""}`}
+                        className={`table-row ${selected?.event_id === event.event_id ? "bg-primary/5" : ""}`}
                       >
-                        <td className="mono px-3 py-1.5">
+                        <td className="mono px-4 py-2">
                           <button
                             type="button"
                             onClick={() => setSelected(event)}
                             aria-label={`Inspect ${event.event_id} (${event.source} to ${event.destination})`}
-                            className="rounded text-left text-soc-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70"
+                            className="rounded text-left font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                           >
                             {event.event_id}
                           </button>
                         </td>
-                        <td className="px-2 text-soc-muted">{event.user}</td>
+                        <td className="px-2 text-muted-foreground">{event.user}</td>
                         <td className="px-2">
                           <Hosts source={event.source} destination={event.destination} />
                         </td>
                         <td className="px-2">
                           <ScoreBar value={event.score} threshold={state.threshold} />
                         </td>
-                        <td className="px-2">
+                        <td className="px-3">
                           <SeverityBadge severity={event.severity} />
                         </td>
                       </tr>

@@ -7,8 +7,7 @@ import { DEFAULT_THRESHOLD, useStatus } from "@/lib/status";
 import { lanlTime, num } from "@/lib/format";
 import { GraphCanvas } from "@/components/GraphCanvas";
 import { EventTable } from "@/components/EventTable";
-import { Card, Empty, ErrorNote, KeyValue, Provenance, Segmented, Spinner } from "@/components/ui";
-import { PageTitle } from "@/components/ui";
+import { Card, Empty, ErrorNote, KeyValue, PageTitle, Provenance, Segmented, Spinner } from "@/components/ui";
 
 const WINDOWS = [
   { value: 60, label: "1m" },
@@ -74,14 +73,12 @@ export default function GraphPage() {
     }
   }, [effectiveEnd, windowSeconds, maxNodes, focus]);
 
-  // Follow-live refreshes every ~5 s; manual scrubbing loads on change.
   const liveBucket = followLive ? Math.floor(tickCount / 10) : 0;
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveBucket, windowSeconds, maxNodes, focus, followLive, followLive ? null : tEnd]);
 
-  // Timeline playback: advance t_end in steps up to the replay clock.
   useEffect(() => {
     if (!playing || followLive || position === null) return;
     const timer = setInterval(() => {
@@ -97,7 +94,6 @@ export default function GraphPage() {
     return () => clearInterval(timer);
   }, [playing, followLive, position, windowSeconds, replay]);
 
-  // Details for the selected node or edge.
   useEffect(() => {
     if (!selection || effectiveEnd === null) {
       setDetail(null);
@@ -128,10 +124,13 @@ export default function GraphPage() {
   };
 
   return (
-    <div className="flex flex-col gap-3 xl:h-[calc(100vh-92px)]">
-      <PageTitle title="Network Graph" />
+    <div className="flex flex-col gap-3 xl:h-[calc(100vh-120px)]">
+      <PageTitle
+        title="Network Graph"
+        subtitle="Bounded temporal user-host multigraph slice up to the replay clock"
+      />
 
-      <div className="panel flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+      <div className="panel flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
         <div className="flex items-center gap-1.5">
           <span className="label">Window</span>
           <Segmented label="Graph time window" value={windowSeconds} options={WINDOWS} onChange={setWindowSeconds} />
@@ -175,10 +174,10 @@ export default function GraphPage() {
         </form>
       </div>
 
-      <div className="panel flex flex-wrap items-center gap-3 px-3 py-2">
+      <div className="panel flex flex-wrap items-center gap-3 px-3.5 py-2.5">
         <button
           type="button"
-          className={`btn h-7 ${followLive ? "btn-primary" : ""}`}
+          className={`btn h-8 ${followLive ? "btn-primary" : ""}`}
           onClick={() => {
             setFollowLive(!followLive);
             setPlaying(false);
@@ -189,7 +188,7 @@ export default function GraphPage() {
         </button>
         <button
           type="button"
-          className="btn h-7"
+          className="btn h-8"
           disabled={followLive}
           onClick={() => {
             if (tEnd !== null && position !== null && tEnd >= position - 1 && replay) setTEnd(replay.start + windowSeconds);
@@ -201,7 +200,7 @@ export default function GraphPage() {
         <input
           type="range"
           aria-label="Graph window end time"
-          className="min-w-[140px] flex-1 accent-soc-accent"
+          className="min-w-[140px] flex-1 accent-primary"
           min={replay?.start ?? 0}
           max={position ?? 1}
           step={10}
@@ -213,7 +212,7 @@ export default function GraphPage() {
             setTEnd(Number(event.target.value));
           }}
         />
-        <span className="mono text-right text-soc-muted sm:w-[210px]">
+        <span className="mono text-right text-muted-foreground sm:w-[210px]">
           {data ? `${lanlTime(data.t_start)} → ${lanlTime(data.t_end, false)}` : "—"}
         </span>
       </div>
@@ -237,15 +236,15 @@ export default function GraphPage() {
           <div className="pointer-events-none absolute left-2.5 top-2.5">
             <Legend />
           </div>
-          <div className="pointer-events-none absolute bottom-2 right-2.5">
-            <div className="panel pointer-events-auto flex items-center gap-2 px-2.5 py-1 font-mono text-[11px] text-soc-muted">
+          <div className="pointer-events-none absolute bottom-2.5 right-2.5">
+            <div className="panel pointer-events-auto flex items-center gap-2 px-3 py-1.5 font-mono text-xs text-muted-foreground">
               {loading && <Spinner />}
               {data ? (
                 <span>
                   {num(data.events)} ev · {data.totals.active_hosts.toLocaleString()} hosts ·{" "}
                   {data.totals.active_users.toLocaleString()} users ·{" "}
-                  <span className="text-soc-danger">{data.totals.alerts} alerts</span>
-                  {data.truncated && <span className="text-soc-faint"> · top {data.nodes.length}</span>}
+                  <span className="font-medium text-destructive-text">{data.totals.alerts} alerts</span>
+                  {data.truncated && <span className="text-muted-foreground/75"> · top {data.nodes.length}</span>}
                 </span>
               ) : (
                 "Loading graph…"
@@ -272,7 +271,7 @@ export default function GraphPage() {
           className="min-h-[280px] xl:min-h-0"
           actions={
             selection && (
-              <button type="button" className="btn h-7" onClick={() => setSelection(null)}>
+              <button type="button" className="btn h-7 text-xs" onClick={() => setSelection(null)}>
                 Close
               </button>
             )
@@ -286,19 +285,19 @@ export default function GraphPage() {
                     key={edge.id}
                     type="button"
                     onClick={() => setSelection({ kind: "edge", id: edge.id })}
-                    className="block w-full border-b border-soc-line/80 px-4 py-2.5 text-left transition-colors hover:bg-soc-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-soc-accent/70"
+                    className="block w-full border-b border-border/80 px-4 py-3 text-left transition-colors hover:bg-[var(--overlay-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
                   >
-                    <div className="mono flex items-center justify-between text-[12px]">
-                      <span>
-                        {edge.source.split(":")[1]} <span className="text-soc-faint">→</span> {edge.target.split(":")[1]}
+                    <div className="mono flex items-center justify-between text-xs">
+                      <span className="font-medium text-foreground">
+                        {edge.source.split(":")[1]} <span className="text-muted-foreground">→</span> {edge.target.split(":")[1]}
                       </span>
-                      <span className="text-soc-danger">
+                      <span className="font-medium text-destructive-text">
                         {edge.alerts} {edge.alerts === 1 ? "alert" : "alerts"}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-soc-faint">
+                    <div className="mt-1 text-xs text-muted-foreground">
                       {edge.relation} · {edge.events} {edge.events === 1 ? "event" : "events"} · max score {edge.max_score?.toFixed(3)}
-                      {edge.ground_truth ? <span className="text-soc-violet"> · {edge.ground_truth} redteam</span> : null}
+                      {edge.ground_truth ? <span className="text-chart-4"> · {edge.ground_truth} redteam</span> : null}
                     </div>
                   </button>
                 ))
@@ -350,13 +349,13 @@ function DetailPanel({
         {isNode ? (
           <>
             <div className="flex items-center justify-between">
-              <span className="mono text-[14px] text-soc-text">{detail.label}</span>
-              <span className="text-[11px] capitalize text-soc-faint">{detail.kind}</span>
+              <span className="mono text-sm font-medium text-foreground">{detail.label}</span>
+              <span className="text-xs capitalize text-muted-foreground">{detail.kind}</span>
             </div>
             <KeyValue
               items={[
                 ["Events in window", num(detail.events)],
-                ["Alerts", <span key="a" className={detail.alerts ? "text-soc-danger" : ""}>{detail.alerts}</span>],
+                ["Alerts", <span key="a" className={detail.alerts ? "text-destructive-text" : ""}>{detail.alerts}</span>],
                 ["Failed authentications", num(detail.failures)],
                 ...(detail.kind === "host"
                   ? ([["Outbound / inbound", `${num(detail.outbound)} / ${num(detail.inbound)}`]] as [string, string][])
@@ -369,8 +368,8 @@ function DetailPanel({
                 <div className="label mb-1.5">Top peers</div>
                 <div className="flex flex-wrap gap-1.5">
                   {detail.top_peers.map((peer) => (
-                    <span key={peer.name} className="mono rounded border border-soc-line px-1.5 py-0.5 text-[11px] text-soc-muted">
-                      {peer.name} <span className="text-soc-faint">{peer.events}</span>
+                    <span key={peer.name} className="mono rounded-md border border-border bg-surface-background px-1.5 py-0.5 text-xs text-muted-foreground">
+                      {peer.name} <span className="text-foreground">{peer.events}</span>
                     </span>
                   ))}
                 </div>
@@ -385,7 +384,7 @@ function DetailPanel({
             items={[
               ["Relation", detail.relation],
               ["Events in window", num(detail.events)],
-              ["Alerts", <span key="a" className={detail.alerts ? "text-soc-danger" : ""}>{detail.alerts}</span>],
+              ["Alerts", <span key="a" className={detail.alerts ? "text-destructive-text" : ""}>{detail.alerts}</span>],
             ]}
           />
         )}
@@ -414,18 +413,18 @@ function Toggle({
   onChange: (value: boolean) => void;
   tone?: "accent" | "danger" | "violet";
 }) {
-  const on = { accent: "bg-soc-accent", danger: "bg-soc-danger", violet: "bg-soc-violet" }[tone];
+  const on = { accent: "bg-primary", danger: "bg-destructive", violet: "bg-chart-4" }[tone];
   return (
     <button
       type="button"
       role="switch"
       aria-checked={value}
       onClick={() => onChange(!value)}
-      className="flex items-center gap-2 rounded text-[12px] text-soc-muted transition-colors hover:text-soc-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70"
+      className="flex items-center gap-2 rounded text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
     >
-      <span className={`relative h-4 w-7 rounded-full transition-colors ${value ? on : "bg-soc-line"}`}>
+      <span className={`relative h-4 w-7 rounded-full transition-colors ${value ? on : "bg-[var(--overlay-strong)]"}`}>
         <span
-          className={`absolute left-0.5 top-0.5 h-3 w-3 rounded-full bg-white transition-transform motion-reduce:transition-none ${
+          className={`absolute left-0.5 top-0.5 size-3 rounded-full bg-white shadow-xs transition-transform motion-reduce:transition-none ${
             value ? "translate-x-3" : "translate-x-0"
           }`}
         />
@@ -437,29 +436,29 @@ function Toggle({
 
 function Legend() {
   return (
-    <div className="panel pointer-events-auto flex flex-wrap items-center gap-3 bg-soc-panel/90 px-2.5 py-1 text-[11px] text-soc-muted backdrop-blur-sm">
+    <div className="panel pointer-events-auto flex flex-wrap items-center gap-3 bg-card/90 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
       <span className="flex items-center gap-1.5">
-        <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true">
-          <circle cx="5" cy="5" r="4" fill="#112a36" stroke="#22d3ee" strokeWidth="1.3" />
+        <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden="true">
+          <circle cx="5" cy="5" r="4" fill="var(--muted)" stroke="var(--primary)" strokeWidth="1.4" />
         </svg>
         Host
       </span>
       <span className="flex items-center gap-1.5">
-        <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true">
-          <polygon points="5,0.5 9.5,5 5,9.5 0.5,5" fill="#2a193f" stroke="#c084fc" strokeWidth="1.3" />
+        <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden="true">
+          <polygon points="5,0.5 9.5,5 5,9.5 0.5,5" fill="var(--muted)" stroke="var(--chart-4)" strokeWidth="1.4" />
         </svg>
         User
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-[2px] w-4 bg-[#263140]" aria-hidden="true" />
+        <i className="h-[2px] w-4 bg-border-strong" aria-hidden="true" />
         Movement
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-[2px] w-4 border-t border-dashed border-soc-violet" aria-hidden="true" />
+        <i className="h-[2px] w-4 border-t border-dashed border-chart-4" aria-hidden="true" />
         Identity
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-[2px] w-4 bg-soc-danger" aria-hidden="true" />
+        <i className="h-[2px] w-4 bg-destructive" aria-hidden="true" />
         Alerted
       </span>
     </div>
