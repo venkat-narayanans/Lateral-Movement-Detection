@@ -10,45 +10,45 @@ const STYLE: StyleRule[] = [
   {
     selector: "node",
     style: {
-      "background-color": "#16324a",
-      "border-width": 1.2,
-      "border-color": "#38bdf8",
+      "background-color": "#112a36",
+      "border-width": 1.3,
+      "border-color": "#22d3ee",
       width: "data(size)",
       height: "data(size)",
       label: "",
-      "font-size": 8,
-      "font-family": "ui-monospace, Consolas, monospace",
-      color: "#d9dfe8",
+      "font-size": 9.5,
+      "font-family": "JetBrains Mono, ui-monospace, Consolas, monospace",
+      color: "#eef2f6",
       "text-valign": "bottom",
-      "text-margin-y": 3,
-      "text-outline-width": 2,
-      "text-outline-color": "#0a0d12",
+      "text-margin-y": 4,
+      "text-outline-width": 2.5,
+      "text-outline-color": "#080a0d",
       "transition-property": "opacity, border-color, border-width",
       "transition-duration": 180,
     },
   },
-  { selector: 'node[kind = "user"]', style: { shape: "diamond", "background-color": "#2a2150", "border-color": "#a78bfa" } },
+  { selector: 'node[kind = "user"]', style: { shape: "diamond", "background-color": "#2a193f", "border-color": "#c084fc" } },
   { selector: "node[alerts > 0]", style: { "border-color": "#f43f5e", "border-width": 2.6, label: "data(label)" } },
-  { selector: "node.hover, node:selected, node.focus", style: { label: "data(label)", "border-width": 3, "border-color": "#f8fafc", "z-index": 20 } },
+  { selector: "node.hover, node:selected, node.focus", style: { label: "data(label)", "border-width": 3, "border-color": "#eef2f6", "z-index": 20 } },
   {
     selector: "edge",
     style: {
       width: "data(width)",
-      "line-color": "#2e3d50",
-      "target-arrow-color": "#2e3d50",
+      "line-color": "#263140",
+      "target-arrow-color": "#263140",
       "target-arrow-shape": "triangle",
-      "arrow-scale": 0.7,
+      "arrow-scale": 0.72,
       "curve-style": "bezier",
-      opacity: 0.85,
+      opacity: 0.88,
       "transition-property": "opacity, line-color",
       "transition-duration": 180,
     },
   },
-  { selector: 'edge[relation = "identity"]', style: { "line-style": "dashed", "line-color": "#43386e", "target-arrow-color": "#43386e", opacity: 0.55 } },
+  { selector: 'edge[relation = "identity"]', style: { "line-style": "dashed", "line-color": "#583c7a", "target-arrow-color": "#583c7a", opacity: 0.6 } },
   { selector: "edge[alerts > 0]", style: { "line-color": "#f43f5e", "target-arrow-color": "#f43f5e", opacity: 1, "z-index": 10, width: 3 } },
-  { selector: "edge[ground_truth > 0].truth", style: { "line-color": "#a78bfa", "target-arrow-color": "#a78bfa", width: 3.2, opacity: 1, "z-index": 11 } },
-  { selector: "edge:selected", style: { "line-color": "#f8fafc", "target-arrow-color": "#f8fafc", width: 3.5 } },
-  { selector: ".faded", style: { opacity: 0.07 } },
+  { selector: "edge[ground_truth > 0].truth", style: { "line-color": "#c084fc", "target-arrow-color": "#c084fc", width: 3.2, opacity: 1, "z-index": 11 } },
+  { selector: "edge:selected", style: { "line-color": "#eef2f6", "target-arrow-color": "#eef2f6", width: 3.5 } },
+  { selector: ".faded", style: { opacity: 0.08 } },
 ];
 
 export interface GraphCanvasProps {
@@ -166,8 +166,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
           animationDuration: 400,
           randomize: refit,
           fit: refit,
-          padding: 30,
-          nodeRepulsion: () => 12000,
+          padding: 52,
+          nodeRepulsion: () => 14000,
           idealEdgeLength: () => 70,
           numIter: 700,
         } as never)
@@ -205,14 +205,16 @@ export function GraphCanvas(props: GraphCanvasProps) {
       <div ref={container} className="absolute inset-0" />
       <div className="pointer-events-none absolute bottom-2 left-2 flex gap-2">
         {[
-          ["+", () => cy.current?.zoom({ level: (cy.current?.zoom() ?? 1) * 1.25, renderedPosition: center(cy.current) })],
-          ["−", () => cy.current?.zoom({ level: (cy.current?.zoom() ?? 1) / 1.25, renderedPosition: center(cy.current) })],
-          ["Fit", () => cy.current?.fit(undefined, 30)],
-        ].map(([label, action]) => (
+          ["+", "Zoom in", () => cy.current?.zoom({ level: (cy.current?.zoom() ?? 1) * 1.25, renderedPosition: center(cy.current) })],
+          ["−", "Zoom out", () => cy.current?.zoom({ level: (cy.current?.zoom() ?? 1) / 1.25, renderedPosition: center(cy.current) })],
+          ["Fit", "Fit graph to view", () => cy.current?.fit(undefined, 52)],
+        ].map(([label, aria, action]) => (
           <button
             key={label as string}
+            type="button"
+            aria-label={aria as string}
             onClick={action as () => void}
-            className="pointer-events-auto h-7 min-w-7 rounded border border-soc-line bg-soc-panel/90 px-2 text-[12px] text-soc-muted backdrop-blur transition-colors hover:text-soc-text"
+            className="pointer-events-auto h-7 min-w-7 rounded border border-soc-line bg-soc-panel/95 px-2 text-[12px] text-soc-muted transition-colors hover:text-soc-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70"
           >
             {label as string}
           </button>

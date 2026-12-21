@@ -3,45 +3,96 @@
 import { useReplay } from "@/lib/replay";
 import { lanlTime } from "@/lib/format";
 
-export function ReplayBar() {
+export function ReplayBar({
+  navOpen = false,
+  onToggleNav,
+}: {
+  navOpen?: boolean;
+  onToggleNav?: () => void;
+}) {
   const { connection, replay, control } = useReplay();
   const live = connection === "live";
+  const connecting = connection === "connecting";
+
+  const statusText = connecting
+    ? "Connecting"
+    : !live
+      ? "Backend offline"
+      : replay?.finished
+        ? "Replay complete"
+        : replay?.playing
+          ? "Live replay"
+          : "Replay paused";
+
+  const statusTone = connecting
+    ? "bg-soc-muted"
+    : !live
+      ? "bg-soc-danger"
+      : replay?.playing
+        ? "bg-soc-ok"
+        : "bg-soc-warn";
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-4 border-b border-soc-line bg-[#0c1016]/95 px-5 backdrop-blur">
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-soc-line bg-soc-rail px-3 py-1.5 sm:px-5">
       <div className="flex items-center gap-2">
-        <span
-          className={`h-2 w-2 rounded-full ${
-            !live ? "bg-soc-danger" : replay?.playing ? "animate-pulseDot bg-soc-ok" : "bg-soc-warn"
-          }`}
-        />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-soc-muted">
-          {!live ? "Backend offline" : replay?.finished ? "Replay complete" : replay?.playing ? "Live replay" : "Replay paused"}
+        {onToggleNav && (
+          <button
+            type="button"
+            onClick={onToggleNav}
+            aria-label="Toggle navigation"
+            aria-expanded={navOpen}
+            className="btn h-7 px-2 lg:hidden"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        )}
+        <span className="flex items-center gap-2 text-[12px] font-medium text-soc-text">
+          <span className={`h-2 w-2 shrink-0 rounded-sm ${statusTone}`} aria-hidden="true" />
+          <span className="whitespace-nowrap">{statusText}</span>
         </span>
       </div>
 
       <div className="flex items-center gap-1.5">
         <button
+          type="button"
           className="btn h-7 px-2"
           disabled={!replay}
+          aria-label={replay?.playing ? "Pause replay" : "Play replay"}
           title={replay?.playing ? "Pause" : "Play"}
           onClick={() => control(replay?.playing ? "pause" : "play")}
         >
           {replay?.playing ? (
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+            </svg>
           ) : (
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d="M7 5v14l12-7z" /></svg>
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+              <path d="M7 5v14l12-7z" />
+            </svg>
           )}
         </button>
-        <button className="btn h-7 px-2" disabled={!replay} title="Restart replay" onClick={() => control("restart")}>
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5" /></svg>
+        <button
+          type="button"
+          className="btn h-7 px-2"
+          disabled={!replay}
+          aria-label="Restart replay"
+          title="Restart replay"
+          onClick={() => control("restart")}
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5" />
+          </svg>
         </button>
-        <div className="ml-1 inline-flex rounded border border-soc-line bg-soc-bg p-0.5">
+
+        <div className="ml-1 hidden rounded border border-soc-line bg-soc-bg p-0.5 md:inline-flex" role="group" aria-label="Replay speed">
           {(replay?.speeds ?? [1, 5, 20, 60, 300]).map((speed) => (
             <button
               key={speed}
+              type="button"
               onClick={() => control("speed", speed)}
-              className={`h-6 rounded-[3px] px-2 text-[11px] font-medium tabular-nums transition-colors ${
+              className={`h-6 rounded-[3px] px-2 text-[11px] font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 ${
                 replay?.speed === speed ? "bg-soc-raised text-soc-accent" : "text-soc-faint hover:text-soc-text"
               }`}
             >
@@ -49,36 +100,57 @@ export function ReplayBar() {
             </button>
           ))}
         </div>
+
+        <select
+          aria-label="Replay speed"
+          className="input h-7 px-1.5 text-[11.5px] md:hidden"
+          disabled={!replay}
+          value={replay?.speed ?? 1}
+          onChange={(e) => void control("speed", Number(e.target.value))}
+        >
+          {(replay?.speeds ?? [1, 5, 20, 60, 300]).map((speed) => (
+            <option key={speed} value={speed}>
+              {speed}×
+            </option>
+          ))}
+        </select>
       </div>
 
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-[140px] flex-1 items-center gap-2.5">
         <span className="mono shrink-0 tabular-nums text-soc-text" title="LANL time: day and time since the start of the dataset">
           {replay ? lanlTime(replay.position) : "—"}
         </span>
-        <div
-          className="group relative h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-soc-line"
-          title="Seek within W2"
-          onClick={(event) => {
-            if (!replay) return;
-            const rect = event.currentTarget.getBoundingClientRect();
-            const fraction = (event.clientX - rect.left) / rect.width;
-            void control("seek", replay.start + fraction * (replay.end - replay.start));
-          }}
-        >
-          <div
-            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-soc-accent/60 to-soc-accent transition-[width] duration-500 ease-linear"
-            style={{ width: `${(replay?.progress ?? 0) * 100}%` }}
+        <div className="relative flex h-5 flex-1 items-center">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-soc-line">
+            <div
+              className="h-full w-full origin-left bg-soc-accent transition-transform duration-300 ease-linear motion-reduce:transition-none"
+              style={{ transform: `scaleX(${replay?.progress ?? 0})` }}
+            />
+          </div>
+          <input
+            type="range"
+            aria-label="Seek within W2 replay"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            min={replay?.start ?? 0}
+            max={replay?.end ?? 1}
+            step={1}
+            value={replay?.position ?? 0}
+            disabled={!replay}
+            onChange={(event) => void control("seek", Number(event.target.value))}
           />
         </div>
-        <span className="mono shrink-0 text-soc-faint">{replay ? lanlTime(replay.end) : ""}</span>
+        <span className="mono hidden shrink-0 text-soc-faint sm:inline">
+          {replay ? lanlTime(replay.end) : ""}
+        </span>
       </div>
 
-      <div className="hidden shrink-0 items-center gap-2 xl:flex">
-        <span className="rounded border border-soc-line px-2 py-0.5 text-[10.5px] text-soc-muted">
-          Source: <span className="text-soc-text">real LANL · W2</span>
+      <div className="hidden shrink-0 items-center gap-3 border-l border-soc-line pl-3 font-mono text-[11px] text-soc-faint xl:flex">
+        <span>
+          Window <span className="text-soc-text">LANL W2</span>
         </span>
-        <span className="rounded border border-soc-line px-2 py-0.5 text-[10.5px] text-soc-muted">
-          Detector: <span className="text-soc-text">XGBoost (frozen)</span>
+        <span className="text-soc-lineStrong">·</span>
+        <span>
+          Detector <span className="text-soc-accent">XGBoost (frozen)</span>
         </span>
       </div>
     </header>

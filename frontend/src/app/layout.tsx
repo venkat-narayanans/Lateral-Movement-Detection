@@ -1,8 +1,22 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ReplayProvider } from "@/lib/replay";
-import { Sidebar } from "@/components/Sidebar";
-import { ReplayBar } from "@/components/ReplayBar";
+import { AppShell } from "@/components/AppShell";
+
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "LMD · Lateral Movement SOC",
@@ -11,18 +25,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="h-screen overflow-hidden font-sans text-[13px]">
+    <html lang="en" className={`${plexSans.variable} ${jetbrainsMono.variable}`}>
+      <body className="h-screen overflow-hidden bg-soc-bg font-sans text-[13px] text-soc-text">
         <ReplayProvider>
-          <div className="flex h-full">
-            <Sidebar />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <ReplayBar />
-              <main className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto max-w-[1680px] animate-fadeIn p-5">{children}</div>
-              </main>
-            </div>
-          </div>
+          <AppShell>{children}</AppShell>
         </ReplayProvider>
       </body>
     </html>

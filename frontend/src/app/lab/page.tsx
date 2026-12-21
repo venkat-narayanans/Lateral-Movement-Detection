@@ -114,35 +114,53 @@ export default function LabPage() {
     <div className="space-y-4">
       <PageTitle
         title="Demo Lab"
-        subtitle="Push controlled test events through the project's real pipeline and watch each stage"
+        subtitle="Submit synthetic test events through the detection pipeline and inspect each stage"
         actions={
-          <button className="btn btn-danger" disabled={busy} onClick={() => run(async () => { await post("/api/lab/reset", {}); setSelected(null); setLastRun([]); return { events: [] }; })}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await post("/api/lab/reset", {});
+                setSelected(null);
+                setLastRun([]);
+                return { events: [] };
+              })
+            }
+          >
             Reset lab
           </button>
         }
       />
 
-      <div className="flex items-start gap-3 rounded-md border border-soc-warn/40 bg-soc-warn/[0.07] px-4 py-3">
-        <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-soc-warn" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3 2 20h20L12 3zm0 6v5m0 3v.01" /></svg>
+      <div className="flex items-start gap-3 rounded border border-soc-warn/45 bg-soc-warn/[0.06] px-4 py-3">
+        <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-soc-warn" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M12 3 2 20h20L12 3zm0 6v5m0 3v.01" />
+        </svg>
         <div className="text-[12.5px] leading-relaxed text-soc-muted">
-          <span className="font-semibold text-soc-warn">AUTHORIZED LOCAL LAB — synthetic events only.</span> An “event” here is a
-          record created inside the backend process: nothing touches a network, host, account or credential. Lab data is
-          isolated from the real LANL replay and is never counted in alerts or metrics. The detector was trained on real W1
-          traffic, so lab scores show how the pipeline works, not how well it detects.
+          <span className="font-semibold text-soc-warn">Authorized local sandbox — synthetic events only.</span> Events here
+          are in-memory Python records: nothing touches a host, network, or credential. Lab data is isolated from the real
+          LANL replay and never enters alerts or metrics. Because the detector was fitted on real W1 traffic, lab scores
+          illustrate pipeline mechanics rather than detection accuracy.
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[330px_minmax(0,1fr)]">
         <div className="space-y-4">
-          <Card title="Scenario" subtitle="Deterministic templates; you set the parameters">
+          <Card title="Scenario" subtitle="Deterministic templates with configurable parameters">
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-1.5">
                 {(Object.keys(FIELDS) as Kind[]).map((k) => (
                   <button
                     key={k}
+                    type="button"
+                    aria-pressed={kind === k}
                     onClick={() => setKind(k)}
-                    className={`rounded border px-2 py-1.5 text-left text-[12px] transition-colors ${
-                      kind === k ? "border-soc-accent/70 bg-soc-accent/10 text-soc-text" : "border-soc-line text-soc-muted hover:text-soc-text"
+                    className={`rounded border px-2 py-1.5 text-left text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 ${
+                      kind === k
+                        ? "border-soc-accent/80 bg-soc-accent/10 text-soc-text"
+                        : "border-soc-line text-soc-muted hover:text-soc-text"
                     }`}
                   >
                     {TITLES[k]}
@@ -162,6 +180,7 @@ export default function LabPage() {
                 </label>
               ))}
               <button
+                type="button"
                 className="btn btn-primary w-full justify-center"
                 disabled={busy}
                 onClick={() =>
@@ -178,55 +197,108 @@ export default function LabPage() {
             </div>
           </Card>
 
-          <Card title="Single event" subtitle="Hand-crafted authentication record">
+          <Card title="Single event" subtitle="Submit one authentication record">
             <form
-              className="space-y-2"
+              className="space-y-2.5"
               onSubmit={(e) => {
                 e.preventDefault();
                 void run(() => post<{ events: LabEvent[] }>("/api/lab/event", { ...manual, advance: Number(manual.advance) }));
               }}
             >
               {(["user", "source", "destination"] as const).map((key) => (
-                <input key={key} className="input w-full" placeholder={key} value={manual[key]} onChange={(e) => setManual({ ...manual, [key]: e.target.value })} />
+                <label key={key} className="block space-y-1">
+                  <span className="label block capitalize">{key}</span>
+                  <input
+                    className="input w-full"
+                    value={manual[key]}
+                    onChange={(e) => setManual({ ...manual, [key]: e.target.value })}
+                  />
+                </label>
               ))}
-              <div className="flex items-center gap-2">
-                <input className="input w-24" type="number" value={manual.advance} onChange={(e) => setManual({ ...manual, advance: Number(e.target.value) })} />
-                <span className="text-[11.5px] text-soc-faint">s later</span>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <label className="flex items-center gap-1.5 text-[12px] text-soc-muted">
+                  <span>Delay (s)</span>
+                  <input
+                    className="input w-20"
+                    type="number"
+                    value={manual.advance}
+                    onChange={(e) => setManual({ ...manual, advance: Number(e.target.value) })}
+                  />
+                </label>
                 <label className="ml-auto flex items-center gap-1.5 text-[12px] text-soc-muted">
-                  <input type="checkbox" checked={!manual.success} onChange={(e) => setManual({ ...manual, success: !e.target.checked })} />
-                  failed
+                  <input
+                    type="checkbox"
+                    checked={!manual.success}
+                    onChange={(e) => setManual({ ...manual, success: !e.target.checked })}
+                  />
+                  Failed auth
                 </label>
               </div>
-              <button className="btn w-full justify-center" disabled={busy} type="submit">Send event</button>
+              <button className="btn w-full justify-center" disabled={busy} type="submit">
+                Send event
+              </button>
             </form>
           </Card>
           <ErrorNote error={error} />
         </div>
 
-        <div className="space-y-4">
-          <Card title="Pipeline trace" subtitle={newest ? `Newest event ${newest.event_id}: ${newest.source} → ${newest.destination}` : "Run a scenario to trace an event"}>
-            <div className="grid grid-cols-5 gap-2">
+        <div className="min-w-0 space-y-4">
+          <Card
+            title="Pipeline trace"
+            subtitle={newest ? `Newest event ${newest.event_id}: ${newest.source} → ${newest.destination}` : "Run a scenario to trace an event"}
+          >
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
               {STAGES.map((name, i) => {
                 const reached = stage >= i;
                 const alert = name === "Alert" && newest?.alert;
-                const value =
-                  !newest ? "" :
-                  name === "Event" ? newest.event_id :
-                  name === "Features" ? `${newest.features.length} values · ${newest.stage_ms.features} ms` :
-                  name === "Graph" ? `${state?.graph.nodes ?? 0} nodes · ${newest.stage_ms.graph} ms` :
-                  name === "Score" ? `${pct(newest.score, 2)} · ${newest.stage_ms.score} ms` :
-                  newest.alert ? `ALERT (${newest.severity})` : "below threshold";
+                const primary =
+                  !newest
+                    ? "—"
+                    : name === "Event"
+                      ? newest.event_id
+                      : name === "Features"
+                        ? `${newest.features.length} features`
+                        : name === "Graph"
+                          ? `${state?.graph.nodes ?? 0} nodes`
+                          : name === "Score"
+                            ? pct(newest.score, 2)
+                            : newest.alert
+                              ? "ALERT"
+                              : "Below thr";
+                const secondary =
+                  !newest
+                    ? ""
+                    : name === "Features"
+                      ? `${newest.stage_ms.features} ms`
+                      : name === "Graph"
+                        ? `${newest.stage_ms.graph} ms`
+                        : name === "Score"
+                          ? `${newest.stage_ms.score} ms`
+                          : name === "Alert" && newest.severity
+                            ? newest.severity
+                            : "";
                 return (
                   <div
                     key={name}
-                    className={`rounded-md border p-3 transition-all duration-300 ${
-                      !reached ? "border-soc-line bg-soc-raised opacity-40" :
-                      alert ? "border-soc-danger/70 bg-soc-danger/10" :
-                      "border-soc-accent/50 bg-soc-accent/[0.07]"
+                    className={`rounded border p-2.5 transition-colors duration-200 motion-reduce:transition-none ${
+                      !reached
+                        ? "border-soc-line bg-soc-raised opacity-45"
+                        : alert
+                          ? "border-soc-danger/70 bg-soc-danger/10"
+                          : "border-soc-accent/55 bg-soc-accent/[0.07]"
                     }`}
                   >
-                    <div className="label">{String(i + 1).padStart(2, "0")} · {name}</div>
-                    <div className={`mono mt-1.5 truncate text-[11.5px] ${alert ? "text-soc-danger" : "text-soc-text"}`}>{value || "—"}</div>
+                    <div className="label">
+                      {String(i + 1).padStart(2, "0")} · {name}
+                    </div>
+                    <div className={`mono mt-1.5 text-[11.5px] font-medium ${alert ? "text-soc-danger" : "text-soc-text"}`}>
+                      {primary}
+                    </div>
+                    {secondary && (
+                      <div className={`mono mt-0.5 text-[10.5px] text-soc-muted ${name === "Alert" ? "capitalize" : ""}`}>
+                        {secondary}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -238,9 +310,18 @@ export default function LabPage() {
                   xLabel="Event in this run"
                   yLabel="Score"
                   xDomain={[1, lastRun.length]}
+                  format={(v) => (Math.abs(v - Math.round(v)) < 1e-6 && v > 1 ? String(Math.round(v)) : v.toFixed(2))}
                   series={[
-                    { name: "detection score", color: "#38bdf8", points: lastRun.map((e, i) => ({ x: i + 1, y: e.score })) },
-                    { name: `threshold ${state?.threshold.toFixed(4)}`, color: "#f59e0b", dashed: true, points: [{ x: 1, y: state?.threshold ?? 0 }, { x: lastRun.length, y: state?.threshold ?? 0 }] },
+                    { name: "detection score", color: "#22d3ee", points: lastRun.map((e, i) => ({ x: i + 1, y: e.score })) },
+                    {
+                      name: `threshold ${state?.threshold.toFixed(4)}`,
+                      color: "#eab308",
+                      dashed: true,
+                      points: [
+                        { x: 1, y: state?.threshold ?? 0 },
+                        { x: lastRun.length, y: state?.threshold ?? 0 },
+                      ],
+                    },
                   ]}
                 />
               </div>
@@ -248,7 +329,11 @@ export default function LabPage() {
           </Card>
 
           <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
-            <Card title="Lab graph" subtitle={`${state?.graph.nodes ?? 0} nodes · ${state?.graph.edges ?? 0} event edges (M2.1 TemporalGraph)`} bodyClass="p-0">
+            <Card
+              title="Lab graph"
+              subtitle={`${state?.graph.nodes ?? 0} nodes · ${state?.graph.edges ?? 0} event edges`}
+              bodyClass="p-0"
+            >
               <div className="relative h-[340px]">
                 {graph && graph.nodes.length ? (
                   <GraphCanvas
@@ -283,21 +368,35 @@ export default function LabPage() {
             subtitle={state ? `${state.events} events · ${state.alerts} alerts · clock +${state.clock.toFixed(0)} s` : ""}
             bodyClass="p-0"
           >
-            <div className="max-h-[320px] overflow-y-auto">
+            <div className="max-h-[320px] overflow-x-auto overflow-y-auto">
               {state && state.recent.length ? (
-                <table className="w-full text-[12px]">
+                <table className="w-full min-w-[560px] text-[12px]">
                   <tbody>
                     {state.recent.map((event) => (
                       <tr
                         key={event.event_id}
-                        onClick={() => setSelected(event)}
-                        className={`table-row cursor-pointer ${selected?.event_id === event.event_id ? "bg-soc-accent/10" : ""}`}
+                        className={`table-row ${selected?.event_id === event.event_id ? "bg-soc-accent/10" : ""}`}
                       >
-                        <td className="mono px-3 py-1.5 text-soc-faint">{event.event_id}</td>
+                        <td className="mono px-3 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelected(event)}
+                            aria-label={`Inspect ${event.event_id} (${event.source} to ${event.destination})`}
+                            className="rounded text-left text-soc-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70"
+                          >
+                            {event.event_id}
+                          </button>
+                        </td>
                         <td className="px-2 text-soc-muted">{event.user}</td>
-                        <td className="px-2"><Hosts source={event.source} destination={event.destination} /></td>
-                        <td className="px-2"><ScoreBar value={event.score} threshold={state.threshold} /></td>
-                        <td className="px-2"><SeverityBadge severity={event.severity} /></td>
+                        <td className="px-2">
+                          <Hosts source={event.source} destination={event.destination} />
+                        </td>
+                        <td className="px-2">
+                          <ScoreBar value={event.score} threshold={state.threshold} />
+                        </td>
+                        <td className="px-2">
+                          <SeverityBadge severity={event.severity} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -309,13 +408,20 @@ export default function LabPage() {
           </Card>
 
           {selected && (
-            <Card title="Features of the selected event" subtitle="Computed by the same M3.4 extractor as the real pipeline">
-              <KeyValue items={selected.features.map((f) => [f.name, <span key={f.name} className="mono">{Number.isInteger(f.value) ? f.value : f.value.toFixed(2)}</span>])} />
+            <Card title="Features of the selected event" subtitle="Computed by the same causal feature extractor">
+              <KeyValue
+                items={selected.features.map((f) => [
+                  f.name,
+                  <span key={f.name} className="mono">
+                    {Number.isInteger(f.value) ? f.value : f.value.toFixed(2)}
+                  </span>,
+                ])}
+              />
             </Card>
           )}
           <Provenance>
-            Scenarios never execute anything. They only generate CanonicalEvent records from the parameters shown, capped at{" "}
-            {state?.limits.batch ?? 300} per run and {state?.limits.events.toLocaleString() ?? "20,000"} per lab session.
+            Scenarios never execute system actions; they generate synthetic CanonicalEvent records capped at{" "}
+            {state?.limits.batch ?? 300} per run and {state?.limits.events.toLocaleString() ?? "20,000"} per session.
           </Provenance>
         </div>
       </div>

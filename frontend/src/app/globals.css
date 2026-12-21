@@ -4,26 +4,54 @@
 
 :root {
   color-scheme: dark;
+  --soc-bg: #080a0d;
+  --soc-rail: #0b0e12;
+  --soc-panel: #0f1318;
+  --soc-raised: #161b22;
+  --soc-line: #1e242e;
+  --soc-line-strong: #2e3746;
+  --soc-text: #eef2f6;
+  --soc-muted: #96a2b4;
+  --soc-faint: #6c788b;
+  --soc-accent: #22d3ee;
+  --soc-danger: #f43f5e;
+  --soc-high: #fb923c;
+  --soc-warn: #eab308;
+  --soc-low: #38bdf8;
+  --soc-ok: #10b981;
+  --soc-violet: #c084fc;
 }
 
 html,
 body {
-  background: #0a0d12;
-  color: #d9dfe8;
+  background: var(--soc-bg);
+  color: var(--soc-text);
+  accent-color: var(--soc-accent);
 }
 
 body {
-  font-feature-settings: "tnum" 1, "cv11" 1;
+  font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a3341 transparent;
+  scrollbar-color: var(--soc-line-strong) transparent;
 }
 
 ::selection {
-  background: rgba(56, 189, 248, 0.3);
+  background: rgba(34, 211, 238, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer components {
@@ -31,22 +59,25 @@ body {
     @apply rounded-md border border-soc-line bg-soc-panel;
   }
   .label {
-    @apply text-[10.5px] font-medium uppercase tracking-[0.08em] text-soc-faint;
+    @apply text-[11.5px] font-medium text-soc-muted;
   }
   .input {
-    @apply h-8 rounded border border-soc-line bg-soc-bg px-2.5 text-[12.5px] text-soc-text outline-none transition-colors placeholder:text-soc-faint focus:border-soc-accent/60 focus:ring-1 focus:ring-soc-accent/30;
+    @apply h-8 rounded-md border border-soc-lineStrong/80 bg-soc-bg px-2.5 text-[12.5px] text-soc-text outline-none transition-colors placeholder:text-soc-faint focus-visible:border-soc-accent focus-visible:ring-1 focus-visible:ring-soc-accent/40;
+  }
+  select.input {
+    @apply cursor-pointer pr-6;
   }
   .btn {
-    @apply inline-flex h-8 items-center gap-1.5 rounded border border-soc-line bg-soc-raised px-3 text-[12.5px] font-medium text-soc-text transition-all hover:border-soc-lineStrong hover:bg-[#1b2230] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-soc-lineStrong/80 bg-soc-raised px-3 text-[12.5px] font-medium text-soc-text transition-colors duration-150 hover:border-soc-lineStrong hover:bg-[#1c232d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-primary {
-    @apply border-soc-accent/50 bg-soc-accent/15 text-soc-accent hover:border-soc-accent hover:bg-soc-accent/25;
+    @apply border-soc-accent/55 bg-soc-accent/15 text-soc-accent hover:border-soc-accent hover:bg-soc-accent/25;
   }
   .btn-danger {
-    @apply border-soc-danger/50 bg-soc-danger/10 text-soc-danger hover:border-soc-danger hover:bg-soc-danger/20;
+    @apply border-soc-danger/60 bg-soc-danger/10 text-soc-danger hover:border-soc-danger hover:bg-soc-danger/20;
   }
   .table-row {
-    @apply border-b border-soc-line/70 transition-colors hover:bg-soc-raised/70;
+    @apply border-b border-soc-line/80 transition-colors hover:bg-soc-raised/75;
   }
   .mono {
     @apply font-mono text-[12px];

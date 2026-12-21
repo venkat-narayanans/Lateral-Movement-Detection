@@ -41,10 +41,39 @@ export const metric = (value: number | null | undefined, digits = 4) =>
   value === null || value === undefined ? "n/a" : value.toFixed(digits);
 
 export const SEVERITY_STYLE: Record<Severity, string> = {
-  critical: "bg-soc-danger/15 text-soc-danger border-soc-danger/40",
-  high: "bg-orange-500/15 text-orange-400 border-orange-500/40",
-  medium: "bg-soc-warn/15 text-soc-warn border-soc-warn/40",
-  low: "bg-sky-500/10 text-sky-300 border-sky-500/30",
+  critical: "bg-soc-danger/15 text-soc-danger border-soc-danger/45",
+  high: "bg-soc-high/15 text-soc-high border-soc-high/45",
+  medium: "bg-soc-warn/15 text-soc-warn border-soc-warn/45",
+  low: "bg-soc-low/12 text-soc-low border-soc-low/35",
+};
+
+export function severityBand(value: number, threshold: number): Severity | null {
+  if (value < threshold) return null;
+  if (value >= 0.9) return "critical";
+  if (value >= 0.5) return "high";
+  if (value >= 0.1) return "medium";
+  return "low";
+}
+
+export const SEVERITY_TEXT: Record<Severity, string> = {
+  critical: "text-soc-danger",
+  high: "text-soc-high",
+  medium: "text-soc-warn",
+  low: "text-soc-low",
+};
+
+export const SEVERITY_FILL: Record<Severity, string> = {
+  critical: "bg-soc-danger",
+  high: "bg-soc-high",
+  medium: "bg-soc-warn",
+  low: "bg-soc-low",
+};
+
+export const SEVERITY_STROKE: Record<Severity, string> = {
+  critical: "#f43f5e",
+  high: "#fb923c",
+  medium: "#eab308",
+  low: "#38bdf8",
 };
 
 export const STATUS_LABEL: Record<TriageStatus, string> = {

@@ -1965,3 +1965,66 @@ pipeline mechanics, not a detection result.
    runs are not reproducible (sections 34 and 36).
 6. The README, `docs/architecture.md` and section 37.5's open items still describe
    the older M0 scope.
+
+
+---
+
+# 39. SURVEY PAPER DRAFT (2026-09-21)
+
+Status: DRAFTED, at the user's request. Not a MODULES.md module; it anticipates M7
+and was written before M5. No code, data or result in this repository was changed.
+
+## 39.1 Location
+
+Outside the repository (CLAUDE.md artifact rule): `C:\Users\venka\FINAL-YEAR-PRJCT\survey_paper\`
+-- `main.tex` (IEEEtran journal), `refs.bib`, `figures/`, `survey_overleaf.zip`.
+No TeX installation exists on this machine, so the manuscript has not been compiled;
+it passed static checks (all cite keys and refs resolve, environments balance).
+
+## 39.2 Evidence rules followed
+
+- 105 references, each verified against publisher (doi.org BibTeX) or arXiv
+  metadata. One candidate (Holt et al., ICAI 2019) could not be found and was dropped.
+- Claims about other systems are taken only from their abstracts. A search-engine
+  summary claiming LMDetect reaches >99% F1 on LANL was not in the abstract and is
+  not cited.
+- Case-study numbers are sections 14, 30, 31.7, 34, 35 and 36 of this file. The
+  truncated-W2 figures (sections 16, 31.3) appear only as the corrected-from value.
+- The PR-curve figure is computed from the dashboard export; it asserts before
+  drawing that AP reproduces 0.9332 / 0.9517 / 0.1257 (sections 30.1, 14, 35).
+
+## 39.3 New observation: the complete LANL red-team file
+
+Computed read-only from `redteam.txt.gz` (all 749 records, not only W1/W2):
+
+| quantity | value |
+|---|---|
+| records / distinct (t,u,s,d) tuples | 749 / 715 |
+| time span | 27.9 days |
+| distinct users / destinations | 104 / 301 |
+| distinct source hosts | **4**: C17693 701 (93.6%), C22409 26, C19932 19, C18025 3 |
+| records on the two busiest days | 482 (64.4%) |
+
+LANL-based lateral-movement results therefore measure, to a first approximation,
+detection of one attacker host. This generalises section 30.8 from W1/W2 to the whole
+dataset and is used in the survey (its Section III-C).
+
+## 39.4 Open items for the authors
+
+Affiliation, co-authors, target venue, code-availability statement and an
+AI-assistance disclosure are marked `[AUTHOR: ...]` in `main.tex`.
+
+## 39.5 Procedia / ICMLDE edition (2026-09-22)
+
+At the user's request the survey was re-prepared in their single-column Elsevier
+Procedia Computer Science template (ICMLDE): `survey_paper\procedia_icmlde\PROCS_ICMLDE_NarayananS.docx`.
+
+- Built inside the template's own XML and styles; macros (VBA) removed, saved as .docx.
+- Condensed to fit ICMLDE's 3-10 page limit: exactly 10 pages (Word layout engine),
+  4 tables, 2 figures, 73 references (subset of the 105 verified ones).
+- Includes Elsevier's required "Declaration of generative AI ..." section; the
+  taxonomy diagram is disclosed as AI-assisted in its caption.
+- ICMLDE 2026's submission deadline (30 Aug 2026) had already passed; the file suits
+  later Procedia CS conferences after updating the conference name line.
+- PDF export from Word hangs on this machine (save/export blocked by a hidden prompt);
+  layout was verified read-only through Word instead.

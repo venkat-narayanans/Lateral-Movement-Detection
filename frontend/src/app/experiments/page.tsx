@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type Experiments, type SplitResult } from "@/lib/api";
 import { metric, num, pct } from "@/lib/format";
 import { ConfusionMatrix, LineChart } from "@/components/charts";
-import { Badge, Card, Empty, ErrorNote, Provenance, Segmented, Spinner, Stat } from "@/components/ui";
+import { Badge, Card, Empty, ErrorNote, Provenance, Segmented, Spinner, Stat, StatStrip } from "@/components/ui";
 import { PageTitle } from "@/components/ui";
 
 type SplitKey = "w1_validation" | "w1_test" | "w2";
@@ -26,15 +26,18 @@ export default function ExperimentsPage() {
     <div className="space-y-4">
       <PageTitle
         title="Experiments"
-        subtitle="The served detector recomputed from its real scores, alongside the recorded research comparison"
+        subtitle="Served detector scores recomputed from the export alongside recorded model comparisons"
       />
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge className="border-soc-ok/40 bg-soc-ok/10 text-soc-ok">Computed</Badge>
-          <span className="text-[12.5px] text-soc-muted">{data.computed.model} · threshold <span className="mono">{data.computed.threshold.toFixed(6)}</span> (selected on W1 validation, frozen)</span>
+          <span className="text-[12.5px] text-soc-muted">
+            {data.computed.model} · threshold <span className="mono text-soc-text">{data.computed.threshold.toFixed(6)}</span> (frozen from W1 validation)
+          </span>
         </div>
         <Segmented
+          label="Evaluation split"
           value={split}
           onChange={setSplit}
           options={[
@@ -45,14 +48,20 @@ export default function ExperimentsPage() {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="PR-AUC" value={metric(current.metrics.average_precision)} tone="accent" sub="primary metric" />
-        <Stat label="ROC-AUC" value={metric(current.metrics.roc_auc, 6)} sub="inflated by imbalance" />
-        <Stat label="Precision" value={pct(current.metrics.precision)} />
-        <Stat label="Recall" value={pct(current.metrics.recall)} />
-        <Stat label="F1" value={metric(current.metrics.f1, 3)} />
-        <Stat label="False alerts / hour" value={num(current.metrics.fp_per_hour, 1)} tone="warn" sub={`${num(current.rows)} events · ${current.positives} redteam`} />
-      </div>
+      <StatStrip>
+        <Stat flat label="PR-AUC" value={metric(current.metrics.average_precision)} tone="accent" sub="primary metric" />
+        <Stat flat label="ROC-AUC" value={metric(current.metrics.roc_auc, 6)} sub="inflated by imbalance" />
+        <Stat flat label="Precision" value={pct(current.metrics.precision)} />
+        <Stat flat label="Recall" value={pct(current.metrics.recall)} />
+        <Stat flat label="F1" value={metric(current.metrics.f1, 3)} />
+        <Stat
+          flat
+          label="False alerts / hour"
+          value={num(current.metrics.fp_per_hour, 1)}
+          tone="warn"
+          sub={`${num(current.rows)} events · ${current.positives} redteam`}
+        />
+      </StatStrip>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title="Confusion matrix" subtitle={`${current.title} at the frozen threshold`}>
@@ -60,7 +69,7 @@ export default function ExperimentsPage() {
           <div className="mt-3">
             <Provenance>
               {current.positives} positives against {num(current.rows - current.positives)} negatives: one or two
-              detections move precision and recall substantially (PROJECT_STATE §10).
+              detections shift precision and recall substantially.
             </Provenance>
           </div>
         </Card>
@@ -73,7 +82,7 @@ export default function ExperimentsPage() {
             series={[
               {
                 name: current.title,
-                color: "#38bdf8",
+                color: "#22d3ee",
                 step: true,
                 points: current.curves.pr.map((p) => ({ x: p.recall, y: p.precision })),
               },
@@ -87,8 +96,13 @@ export default function ExperimentsPage() {
             yLabel="True positive rate"
             xDomain={[0, 1]}
             series={[
-              { name: "chance", color: "#2a3341", dashed: true, points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] },
-              { name: current.title, color: "#a78bfa", step: true, points: current.curves.roc.map((p) => ({ x: p.fpr, y: p.tpr })) },
+              { name: "chance", color: "#2e3746", dashed: true, points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] },
+              {
+                name: current.title,
+                color: "#c084fc",
+                step: true,
+                points: current.curves.roc.map((p) => ({ x: p.fpr, y: p.tpr })),
+              },
             ]}
           />
         </Card>
@@ -100,8 +114,8 @@ export default function ExperimentsPage() {
         <ComparisonTable splits={data.computed.splits} />
         <div className="mt-3">
           <Provenance>
-            PR-AUC falls from W1 to W2 while ROC-AUC barely moves: with ~24,000 negatives per positive, ROC-AUC is not
-            evidence of useful performance (RESEARCH_CONSTRAINTS §15). Both windows contain the same attacker host (PROJECT_STATE §35).
+            PR-AUC falls from W1 to W2 while ROC-AUC barely moves: with ~24,000 negatives per positive, ROC-AUC alone
+            masks alert-load collapse. Both windows contain the same primary attacker host.
           </Provenance>
         </div>
       </Card>
@@ -118,7 +132,7 @@ function ThresholdCard({ split, threshold }: { split: SplitResult; threshold: nu
   return (
     <Card
       title="Threshold visualisation"
-      subtitle="How precision, recall, F1 and alert load change with the decision threshold (log scale)"
+      subtitle="Precision, recall, F1, and alert load across decision thresholds (log scale)"
     >
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1fr]">
         <LineChart
@@ -129,9 +143,9 @@ function ThresholdCard({ split, threshold }: { split: SplitResult; threshold: nu
           yLabel="Rate"
           marker={{ x: threshold, label: `frozen ${threshold.toFixed(4)}` }}
           series={[
-            { name: "precision", color: "#38bdf8", points: rows.map((r) => ({ x: r.threshold, y: r.precision })) },
-            { name: "recall", color: "#22c55e", points: rows.map((r) => ({ x: r.threshold, y: r.recall })) },
-            { name: "F1", color: "#f59e0b", points: rows.map((r) => ({ x: r.threshold, y: r.f1 })) },
+            { name: "precision", color: "#22d3ee", points: rows.map((r) => ({ x: r.threshold, y: r.precision })) },
+            { name: "recall", color: "#10b981", points: rows.map((r) => ({ x: r.threshold, y: r.recall })) },
+            { name: "F1", color: "#eab308", points: rows.map((r) => ({ x: r.threshold, y: r.f1 })) },
           ]}
           format={(v) => v.toFixed(2)}
         />
@@ -143,7 +157,9 @@ function ThresholdCard({ split, threshold }: { split: SplitResult; threshold: nu
           xLabel="Decision threshold"
           yLabel="False alerts / hour"
           marker={{ x: threshold, label: "frozen" }}
-          series={[{ name: "false alerts per hour", color: "#f43f5e", points: rows.map((r) => ({ x: r.threshold, y: r.fp_per_hour ?? 0 })) }]}
+          series={[
+            { name: "false alerts per hour", color: "#f43f5e", points: rows.map((r) => ({ x: r.threshold, y: r.fp_per_hour ?? 0 })) },
+          ]}
           format={(v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1))}
         />
       </div>
@@ -174,18 +190,22 @@ function ComparisonTable({ splits }: { splits: Experiments["computed"]["splits"]
   ];
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[12px]">
+      <table className="w-full min-w-[680px] text-[12px]">
         <thead>
-          <tr className="border-b border-soc-line text-left text-[10.5px] uppercase tracking-wider text-soc-faint">
+          <tr className="border-b border-soc-line text-left text-[11.5px] font-medium text-soc-muted">
             <th className="py-2 pr-4 font-medium">Split</th>
-            {cols.map(([h]) => <th key={h} className="py-2 pr-4 text-right font-medium">{h}</th>)}
+            {cols.map(([h]) => (
+              <th key={h} className="py-2 pr-4 text-right font-medium">{h}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {entries.map(([key, s]) => (
             <tr key={key} className="table-row">
               <td className="py-2 pr-4 text-soc-text">{s.title}</td>
-              {cols.map(([h, f]) => <td key={h} className="mono py-2 pr-4 text-right">{f(s)}</td>)}
+              {cols.map(([h, f]) => (
+                <td key={h} className="mono py-2 pr-4 text-right tabular-nums">{f(s)}</td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -203,13 +223,17 @@ function RecordedResults({ data }: { data: Experiments }) {
   return (
     <>
       <Card
-        title={<span className="flex items-center gap-2">Model comparison on W1 test <Badge className="border-soc-warn/40 bg-soc-warn/10 text-soc-warn">Recorded</Badge></span>}
+        title={
+          <span className="flex items-center gap-2">
+            Model comparison on W1 test <Badge className="border-soc-warn/40 bg-soc-warn/10 text-soc-warn">Recorded</Badge>
+          </span>
+        }
         subtitle={recorded.note}
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-[12px]">
+          <table className="w-full min-w-[740px] text-[12px]">
             <thead>
-              <tr className="border-b border-soc-line text-left text-[10.5px] uppercase tracking-wider text-soc-faint">
+              <tr className="border-b border-soc-line text-left text-[11.5px] font-medium text-soc-muted">
                 {["Model", "Inputs", "PR-AUC", "ROC-AUC", "Precision", "Recall", "F1", "TP", "FP", "FN", "Source"].map((h, i) => (
                   <th key={h} className={`py-2 pr-4 font-medium ${i > 1 && i < 10 ? "text-right" : ""}`}>{h}</th>
                 ))}
@@ -220,26 +244,32 @@ function RecordedResults({ data }: { data: Experiments }) {
                 <td className="py-2 pr-4 text-soc-text">XGBoost (standard) · served</td>
                 <td className="mono py-2 pr-4">B</td>
                 {[w1.average_precision, w1.roc_auc, w1.precision, w1.recall, w1.f1].map((v, i) => (
-                  <td key={i} className="mono py-2 pr-4 text-right">{metric(v, i === 1 ? 6 : 4)}</td>
+                  <td key={i} className="mono py-2 pr-4 text-right tabular-nums">{metric(v, i === 1 ? 6 : 4)}</td>
                 ))}
-                <td className="mono py-2 pr-4 text-right">{w1.tp}</td>
-                <td className="mono py-2 pr-4 text-right">{w1.fp}</td>
-                <td className="mono py-2 pr-4 text-right">{w1.fn}</td>
-                <td className="py-2 pr-4"><Badge className="border-soc-ok/40 text-soc-ok">Computed</Badge></td>
+                <td className="mono py-2 pr-4 text-right tabular-nums">{w1.tp}</td>
+                <td className="mono py-2 pr-4 text-right tabular-nums">{w1.fp}</td>
+                <td className="mono py-2 pr-4 text-right tabular-nums">{w1.fn}</td>
+                <td className="py-2 pr-4">
+                  <Badge className="border-soc-ok/40 text-soc-ok">Computed</Badge>
+                </td>
               </tr>
               {recorded.w1_test_single_runs.map((run) => (
                 <tr key={run.model} className="table-row">
                   <td className="py-2 pr-4 text-soc-text">
                     {run.model}
-                    {!run.reproducible && <span className="ml-2 text-[10.5px] text-soc-warn" title="Not reproducible run to run (§34)">single draw</span>}
+                    {!run.reproducible && (
+                      <span className="ml-2 text-[11px] text-soc-warn" title="Not reproducible run to run">
+                        single draw
+                      </span>
+                    )}
                   </td>
                   <td className="mono py-2 pr-4">{run.inputs}</td>
                   {[run.pr_auc, run.roc_auc, run.precision, run.recall, run.f1].map((v, i) => (
-                    <td key={i} className="mono py-2 pr-4 text-right">{metric(v, i === 1 ? 6 : 4)}</td>
+                    <td key={i} className="mono py-2 pr-4 text-right tabular-nums">{metric(v, i === 1 ? 6 : 4)}</td>
                   ))}
-                  <td className="mono py-2 pr-4 text-right">{run.tp}</td>
-                  <td className="mono py-2 pr-4 text-right">{run.fp}</td>
-                  <td className="mono py-2 pr-4 text-right">{run.fn}</td>
+                  <td className="mono py-2 pr-4 text-right tabular-nums">{run.tp}</td>
+                  <td className="mono py-2 pr-4 text-right tabular-nums">{run.fp}</td>
+                  <td className="mono py-2 pr-4 text-right tabular-nums">{run.fn}</td>
                   <td className="py-2 pr-4 text-soc-faint">§{run.section}</td>
                 </tr>
               ))}
@@ -248,41 +278,66 @@ function RecordedResults({ data }: { data: Experiments }) {
         </div>
         <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-soc-faint">
           {Object.entries(recorded.input_legend).map(([k, v]) => (
-            <span key={k}><span className="mono text-soc-muted">{k}</span> = {v}</span>
+            <span key={k}>
+              <span className="mono text-soc-muted">{k}</span> = {v}
+            </span>
           ))}
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_336px]">
         <Card
-          title={<span className="flex items-center gap-2">Information-source ablation <Badge className="border-soc-warn/40 bg-soc-warn/10 text-soc-warn">Recorded §{recorded.ablation.section}</Badge></span>}
-          subtitle={`${recorded.ablation.seeds} seeds per variant: mean with min–max range. W2 is the corrected full window.`}
+          title={
+            <span className="flex items-center gap-2">
+              Information-source ablation <Badge className="border-soc-warn/40 bg-soc-warn/10 text-soc-warn">Recorded §{recorded.ablation.section}</Badge>
+            </span>
+          }
+          subtitle={`${recorded.ablation.seeds} seeds per variant: mean with min–max range on full W2`}
         >
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-[210px_1fr_1fr_70px_70px] gap-3 text-[10.5px] uppercase tracking-wider text-soc-faint">
-              <span>Model</span><span>W1 test PR-AUC</span><span>W2 PR-AUC</span><span className="text-right">W2 recall</span><span className="text-right">W2 FP/h</span>
-            </div>
-            <AblationRow label="XGBoost (served)" inputs="B" w1={[w1.average_precision ?? 0, w1.average_precision ?? 0, w1.average_precision ?? 0]} w2={[w2.average_precision ?? 0, w2.average_precision ?? 0, w2.average_precision ?? 0]} recall={w2.recall} fp={w2.fp_per_hour ?? 0} max={rangeMax} computed />
-            {recorded.ablation.rows.map((row) => (
+          <div className="overflow-x-auto">
+            <div className="min-w-[530px] space-y-2.5">
+              <div className="grid grid-cols-[minmax(150px,1.3fr)_1fr_1fr_52px_52px] gap-2 text-[11.5px] font-medium text-soc-muted">
+                <span>Model</span>
+                <span>W1 test PR-AUC</span>
+                <span>W2 PR-AUC</span>
+                <span className="text-right">W2 recall</span>
+                <span className="text-right">W2 FP/h</span>
+              </div>
               <AblationRow
-                key={row.model}
-                label={row.model}
-                inputs={row.inputs}
-                w1={[row.w1_pr_auc, ...row.w1_range]}
-                w2={[row.w2_pr_auc, ...row.w2_range]}
-                recall={row.w2_recall}
-                fp={row.w2_fp_per_hour}
+                label="XGBoost (served)"
+                inputs="B"
+                w1={[w1.average_precision ?? 0, w1.average_precision ?? 0, w1.average_precision ?? 0]}
+                w2={[w2.average_precision ?? 0, w2.average_precision ?? 0, w2.average_precision ?? 0]}
+                recall={w2.recall}
+                fp={w2.fp_per_hour ?? 0}
                 max={rangeMax}
+                computed
               />
-            ))}
+              {recorded.ablation.rows.map((row) => (
+                <AblationRow
+                  key={row.model}
+                  label={row.model}
+                  inputs={row.inputs}
+                  w1={[row.w1_pr_auc, ...row.w1_range]}
+                  w2={[row.w2_pr_auc, ...row.w2_range]}
+                  recall={row.w2_recall}
+                  fp={row.w2_fp_per_hour}
+                  max={rangeMax}
+                />
+              ))}
+            </div>
           </div>
         </Card>
 
         <Card
-          title={<span className="flex items-center gap-2">Marginal value <Badge className="border-soc-warn/40 bg-soc-warn/10 text-soc-warn">§{recorded.marginal_contributions.section}</Badge></span>}
+          title={
+            <span className="flex items-center gap-2">
+              Marginal value <Badge className="border-soc-warn/40 bg-soc-warn/10 text-soc-warn">§{recorded.marginal_contributions.section}</Badge>
+            </span>
+          }
           subtitle="PR-AUC gain from adding each source (difference of seed means)"
         >
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {recorded.marginal_contributions.rows.map((row) => (
               <div key={row.contribution} className="text-[12px]">
                 <div className="text-soc-muted">{row.contribution}</div>
@@ -296,8 +351,8 @@ function RecordedResults({ data }: { data: Experiments }) {
           </div>
           <div className="mt-3">
             <Provenance>
-              Only the behavioural features carry large, consistent value. Graph embeddings add nothing distinguishable
-              from seed noise once they are present (PROJECT_STATE §36.2).
+              Behavioural features carry the consistent detection signal; graph embeddings add no gain distinguishable from
+              seed variance once they are present.
             </Provenance>
           </div>
         </Card>
@@ -326,14 +381,14 @@ function AblationRow({
   computed?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-[210px_1fr_1fr_70px_70px] items-center gap-3 text-[12px]">
-      <span className={computed ? "text-soc-ok" : "text-soc-text"}>
+    <div className="grid grid-cols-[minmax(150px,1.3fr)_1fr_1fr_52px_52px] items-center gap-2 text-[12px]">
+      <span className={`truncate ${computed ? "text-soc-ok" : "text-soc-text"}`} title={label}>
         {label} <span className="mono text-[10.5px] text-soc-faint">{inputs}</span>
       </span>
-      <RangeBar values={w1} max={max} color="#38bdf8" />
+      <RangeBar values={w1} max={max} color="#22d3ee" />
       <RangeBar values={w2} max={max} color="#f43f5e" />
-      <span className="mono text-right">{recall.toFixed(3)}</span>
-      <span className="mono text-right">{num(fp, 0)}</span>
+      <span className="mono text-right tabular-nums">{recall.toFixed(3)}</span>
+      <span className="mono text-right tabular-nums">{num(fp, 0)}</span>
     </div>
   );
 }
@@ -342,12 +397,15 @@ function RangeBar({ values, max, color }: { values: [number, number, number]; ma
   const [mean, low, high] = values;
   const f = (v: number) => `${(v / max) * 100}%`;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <div className="relative h-2 flex-1 rounded-full bg-soc-line">
-        <div className="absolute inset-y-0 rounded-full opacity-35" style={{ left: f(low), width: `calc(${f(high)} - ${f(low)})`, background: color }} />
+        <div
+          className="absolute inset-y-0 rounded-full opacity-35"
+          style={{ left: f(low), width: `calc(${f(high)} - ${f(low)})`, background: color }}
+        />
         <div className="absolute -top-0.5 h-3 w-[3px] rounded-sm" style={{ left: f(mean), background: color }} />
       </div>
-      <span className="mono w-12 text-right text-soc-text">{mean.toFixed(3)}</span>
+      <span className="mono w-10 text-right tabular-nums text-[11px] text-soc-text">{mean.toFixed(3)}</span>
     </div>
   );
 }
@@ -360,11 +418,11 @@ function DeltaBar({ label, value }: { label: string; value: number }) {
       <div className="relative h-2 flex-1">
         <div className="absolute inset-y-0 left-1/2 w-px bg-soc-lineStrong" />
         <div
-          className={`absolute inset-y-0 rounded-sm ${value >= 0 ? "bg-soc-ok/70" : "bg-soc-danger/70"}`}
+          className={`absolute inset-y-0 rounded-sm ${value >= 0 ? "bg-soc-ok/75" : "bg-soc-danger/75"}`}
           style={value >= 0 ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }}
         />
       </div>
-      <span className={`mono w-12 text-right ${value >= 0 ? "text-soc-ok" : "text-soc-danger"}`}>
+      <span className={`mono w-12 text-right tabular-nums ${value >= 0 ? "text-soc-ok" : "text-soc-danger"}`}>
         {value >= 0 ? "+" : ""}
         {value.toFixed(3)}
       </span>

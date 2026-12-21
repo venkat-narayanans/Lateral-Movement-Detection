@@ -7,14 +7,14 @@ import { num } from "@/lib/format";
 import { Card, Empty, KeyValue, Provenance, Spinner } from "@/components/ui";
 import { PageTitle } from "@/components/ui";
 
-const MODULES: Record<string, { modules: string[]; explain: string }> = {
+const MODULES: Record<string, { modules: string[]; explain: string; summary?: string }> = {
   lanl: {
     modules: ["data/raw/lanl/auth.txt.gz", "data/raw/lanl/redteam.txt.gz"],
     explain: "The original LANL Comprehensive Multi-Source Cyber-Security Events data. Read-only; never modified.",
   },
   ingestion: {
     modules: ["ml/preprocessing/lanl_adapter.py", "ml/preprocessing/ml_window.py"],
-    explain: "Streams the 7.6 GB gzip without decompressing it to disk, and selects bounded windows (W1, W2) by a fixed rule on the redteam file alone. A window build fails loudly rather than truncating.",
+    explain: "Streams the 7.6 GB gzip without decompressing it to disk, and selects bounded windows (W1, W2) by a fixed rule on the redteam file alone.",
   },
   canonical: {
     modules: ["ml/preprocessing/schema.py"],
@@ -30,11 +30,12 @@ const MODULES: Record<string, { modules: string[]; explain: string }> = {
   },
   model: {
     modules: ["ml/baselines/xgboost_baseline.py", "ml/evaluation/cross_window.py"],
-    explain: "Standard XGBoost fitted on W1 TRAIN, threshold chosen on W1 VALIDATION, then frozen with a SHA-256 digest. The dashboard re-verifies its scores at start-up.",
+    explain: "Standard XGBoost fitted on W1 Train, threshold chosen on W1 Validation, then frozen with a SHA-256 digest verified at startup.",
   },
   explain: {
     modules: ["ml/evaluation/explainability.py"],
     explain: "Exact TreeSHAP: per-feature contributions that sum, with the bias, to the model's log-odds output.",
+    summary: "Exact TreeSHAP · on demand per event",
   },
   alert: {
     modules: ["backend/services/store.py"],
@@ -81,49 +82,78 @@ export default function PipelinePage() {
 
   return (
     <div className="space-y-4">
-      <PageTitle title="Pipeline" subtitle="How a real LANL record becomes an analyst alert, with live counts from the running system" />
+      <PageTitle
+        title="Pipeline"
+        subtitle="How a raw LANL record becomes an explained alert, with live counts from the running backend"
+      />
 
-      <div className="panel overflow-x-auto p-5">
-        <div className="flex min-w-[1100px] items-stretch">
-          {data.stages.map((stage, i) => (
-            <div key={stage.key} className="flex flex-1 items-center">
+      <div className="panel p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-soc-muted">
+          <span>8-stage detection flow (select a stage to inspect modules and live counts)</span>
+          <span className={`shrink-0 whitespace-nowrap ${flowing ? "text-soc-ok" : "text-soc-faint"}`}>
+            {flowing ? "Replay active" : "Replay paused"}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {data.stages.map((stage, i) => {
+            const entries = Object.entries(stage.stats).slice(0, 2);
+            const fallbackSummary = MODULES[stage.key]?.summary;
+            return (
               <button
+                key={stage.key}
+                type="button"
+                aria-pressed={active === stage.key}
                 onClick={() => setActive(stage.key)}
-                className={`group relative flex h-full w-full flex-col rounded-md border p-3 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+                className={`flex h-full w-full flex-col rounded border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70 ${
                   active === stage.key
-                    ? "border-soc-accent/70 bg-soc-accent/10 shadow-[0_0_0_1px_rgba(56,189,248,0.2)]"
+                    ? "border-soc-accent bg-soc-accent/10"
                     : stage.key === "alert"
-                      ? "border-soc-danger/40 bg-soc-danger/5 hover:border-soc-danger/70"
+                      ? "border-soc-danger/45 bg-soc-danger/5 hover:border-soc-danger/80"
                       : "border-soc-line bg-soc-raised hover:border-soc-lineStrong"
                 }`}
               >
-                <span className="mono text-[10px] text-soc-faint">{String(i + 1).padStart(2, "0")}</span>
-                <span className={`mt-0.5 text-[13px] font-semibold ${stage.key === "alert" ? "text-soc-danger" : "text-soc-text"}`}>{stage.title}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="mono text-[11px] text-soc-faint">Stage {String(i + 1).padStart(2, "0")}</span>
+                  {i < data.stages.length - 1 && (
+                    <span className="text-[11px] text-soc-faint" aria-hidden="true">→</span>
+                  )}
+                </div>
+                <span className={`mt-1 text-[13px] font-semibold ${stage.key === "alert" ? "text-soc-danger" : "text-soc-text"}`}>
+                  {stage.title}
+                </span>
                 <span className="mt-2 space-y-0.5">
-                  {Object.entries(stage.stats).slice(0, 2).map(([key, value]) => (
-                    <span key={key} className="block text-[11px] text-soc-muted">
-                      <span className="mono text-soc-text tabular-nums">{formatStat(key, value)}</span>{" "}
-                      <span className="text-soc-faint">{STAT_LABELS[key] ?? key}</span>
-                    </span>
-                  ))}
+                  {entries.length > 0 ? (
+                    entries.map(([key, value]) => (
+                      <span key={key} className="block text-[11px] text-soc-muted">
+                        <span className="mono tabular-nums text-soc-text">{formatStat(key, value)}</span>{" "}
+                        <span className="text-soc-faint">{STAT_LABELS[key] ?? key}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="block text-[11px] text-soc-muted">{fallbackSummary ?? "On demand"}</span>
+                  )}
                 </span>
               </button>
-              {i < data.stages.length - 1 && <Connector flowing={flowing} />}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card title={selected.title} subtitle={selected.detail}>
           <p className="text-[12.5px] leading-relaxed text-soc-muted">{MODULES[selected.key]?.explain}</p>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <div className="label mb-2">Live statistics</div>
               {Object.keys(selected.stats).length ? (
-                <KeyValue items={Object.entries(selected.stats).map(([k, v]) => [STAT_LABELS[k] ?? k, <span key={k} className="mono">{formatStat(k, v)}</span>])} />
+                <KeyValue
+                  items={Object.entries(selected.stats).map(([k, v]) => [
+                    STAT_LABELS[k] ?? k,
+                    <span key={k} className="mono">{formatStat(k, v)}</span>,
+                  ])}
+                />
               ) : (
-                <span className="text-[12px] text-soc-faint">Computed on demand per event.</span>
+                <span className="text-[12px] text-soc-muted">Computed on demand per event.</span>
               )}
             </div>
             <div>
@@ -145,23 +175,11 @@ export default function PipelinePage() {
           />
           <div className="mt-3">
             <Provenance>
-              Lab events are synthetic and isolated. They never enter the replay, the alert queue or any metric
-              (RESEARCH_CONSTRAINTS §3).
+              Lab events are synthetic and isolated. They never enter the W2 replay, the alert queue, or any evaluation metric.
             </Provenance>
           </div>
         </Card>
       </div>
-    </div>
-  );
-}
-
-function Connector({ flowing }: { flowing: boolean }) {
-  return (
-    <div className="relative mx-1 h-[2px] w-8 shrink-0 overflow-hidden bg-soc-lineStrong">
-      {flowing && (
-        <span className="absolute inset-y-0 w-3 animate-[flow_1.1s_linear_infinite] rounded-full bg-soc-accent shadow-[0_0_6px_#38bdf8]" />
-      )}
-      <style>{`@keyframes flow { from { left: -12px } to { left: 32px } }`}</style>
     </div>
   );
 }

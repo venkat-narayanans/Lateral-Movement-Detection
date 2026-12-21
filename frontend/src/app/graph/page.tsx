@@ -107,11 +107,15 @@ export default function GraphPage() {
     api<NodeDetail | EdgeDetail>(`/api/graph/${selection.kind}?${params}`)
       .then(setDetail)
       .catch((err) => setError((err as Error).message));
-    // Refetch when the slice changes so the panel stays in step with the canvas.
   }, [selection, data?.t_end, windowSeconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fitKey = `${windowSeconds}|${maxNodes}|${focus}|${showIdentity}`;
   const alertEdges = useMemo(() => (data ? data.edges.filter((e) => e.alerts > 0) : []), [data]);
+  const visibleAlertEdges = useMemo(
+    () => (showIdentity ? alertEdges : alertEdges.filter((e) => e.relation === "movement")),
+    [alertEdges, showIdentity],
+  );
+  const hiddenIdentityAlerts = alertEdges.length - visibleAlertEdges.length;
 
   const applyFocus = (value: string) => {
     const trimmed = value.trim();
@@ -124,48 +128,56 @@ export default function GraphPage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-88px)] flex-col gap-3">
-      <PageTitle
-        title="Network Graph"
-        subtitle="User and host temporal graph over a sliding window of replayed W2 events (M2.1 model: identity and movement edges)"
-      />
+    <div className="flex flex-col gap-3 xl:h-[calc(100vh-92px)]">
+      <PageTitle title="Network Graph" />
 
-      <div className="panel flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
-        <div className="flex items-center gap-2">
+      <div className="panel flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+        <div className="flex items-center gap-1.5">
           <span className="label">Window</span>
-          <Segmented value={windowSeconds} options={WINDOWS} onChange={setWindowSeconds} />
+          <Segmented label="Graph time window" value={windowSeconds} options={WINDOWS} onChange={setWindowSeconds} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <span className="label">Nodes</span>
-          <Segmented value={maxNodes} options={NODE_CAPS} onChange={setMaxNodes} />
+          <Segmented label="Maximum graph nodes" value={maxNodes} options={NODE_CAPS} onChange={setMaxNodes} />
         </div>
-        <Toggle label="Identity edges" value={showIdentity} onChange={setShowIdentity} />
+        <Toggle label="Identity" value={showIdentity} onChange={setShowIdentity} />
         <Toggle label="Suspicious paths" value={highlight} onChange={setHighlight} tone="danger" />
         <Toggle label="Ground truth" value={showTruth} onChange={setShowTruth} tone="violet" />
         <form
-          className="ml-auto flex items-center gap-2"
+          className="flex flex-wrap items-center gap-1.5 xl:ml-auto"
           onSubmit={(event) => {
             event.preventDefault();
             applyFocus(focusInput);
           }}
         >
           <input
-            className="input w-56"
-            placeholder="Focus: host C17693 or user:U66@DOM1"
+            aria-label="Focus node by host or user"
+            className="input w-36 sm:w-44"
+            placeholder="C17693 or user:U66"
             value={focusInput}
             onChange={(event) => setFocusInput(event.target.value)}
           />
-          <button className="btn" type="submit">Focus</button>
+          <button className="btn" type="submit">
+            Focus
+          </button>
           {focus && (
-            <button className="btn" type="button" onClick={() => { setFocus(""); setFocusInput(""); }}>
+            <button
+              className="btn"
+              type="button"
+              onClick={() => {
+                setFocus("");
+                setFocusInput("");
+              }}
+            >
               Clear
             </button>
           )}
         </form>
       </div>
 
-      <div className="panel flex items-center gap-3 px-3 py-2">
+      <div className="panel flex flex-wrap items-center gap-3 px-3 py-2">
         <button
+          type="button"
           className={`btn h-7 ${followLive ? "btn-primary" : ""}`}
           onClick={() => {
             setFollowLive(!followLive);
@@ -173,10 +185,10 @@ export default function GraphPage() {
             setTEnd(position);
           }}
         >
-          <span className={`h-1.5 w-1.5 rounded-full ${followLive ? "animate-pulseDot bg-soc-ok" : "bg-soc-faint"}`} />
           Follow live
         </button>
         <button
+          type="button"
           className="btn h-7"
           disabled={followLive}
           onClick={() => {
@@ -184,11 +196,12 @@ export default function GraphPage() {
             setPlaying(!playing);
           }}
         >
-          {playing ? "Pause playback" : "Play timeline"}
+          {playing ? "Pause timeline" : "Play timeline"}
         </button>
         <input
           type="range"
-          className="flex-1 accent-sky-400"
+          aria-label="Graph window end time"
+          className="min-w-[140px] flex-1 accent-soc-accent"
           min={replay?.start ?? 0}
           max={position ?? 1}
           step={10}
@@ -200,13 +213,13 @@ export default function GraphPage() {
             setTEnd(Number(event.target.value));
           }}
         />
-        <span className="mono w-[210px] text-right text-soc-muted">
+        <span className="mono text-right text-soc-muted sm:w-[210px]">
           {data ? `${lanlTime(data.t_start)} → ${lanlTime(data.t_end, false)}` : "—"}
         </span>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[1fr_380px]">
-        <div className="panel relative min-h-[420px] overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="panel relative min-h-[420px] overflow-hidden xl:min-h-0">
           {data && (
             <GraphCanvas
               nodes={data.nodes}
@@ -221,58 +234,80 @@ export default function GraphPage() {
               onClear={() => setSelection(null)}
             />
           )}
-          <div className="pointer-events-none absolute left-3 top-3 space-y-1.5">
-            <div className="panel pointer-events-auto flex items-center gap-3 px-2.5 py-1.5 text-[11px] text-soc-muted">
-              {loading ? <Spinner /> : <span className="h-1.5 w-1.5 rounded-full bg-soc-ok" />}
+          <div className="pointer-events-none absolute left-2.5 top-2.5">
+            <Legend />
+          </div>
+          <div className="pointer-events-none absolute bottom-2 right-2.5">
+            <div className="panel pointer-events-auto flex items-center gap-2 px-2.5 py-1 font-mono text-[11px] text-soc-muted">
+              {loading && <Spinner />}
               {data ? (
                 <span>
-                  {num(data.events)} events · {data.totals.active_hosts.toLocaleString()} hosts ·{" "}
-                  {data.totals.active_users.toLocaleString()} users · <span className="text-soc-danger">{data.totals.alerts} alerts</span>
-                  {data.truncated && <span className="text-soc-faint"> · showing top {data.nodes.length} nodes</span>}
+                  {num(data.events)} ev · {data.totals.active_hosts.toLocaleString()} hosts ·{" "}
+                  {data.totals.active_users.toLocaleString()} users ·{" "}
+                  <span className="text-soc-danger">{data.totals.alerts} alerts</span>
+                  {data.truncated && <span className="text-soc-faint"> · top {data.nodes.length}</span>}
                 </span>
               ) : (
                 "Loading graph…"
               )}
             </div>
-            <Legend />
           </div>
-          {error && <div className="absolute right-3 top-3 w-72"><ErrorNote error={error} /></div>}
+          {error && (
+            <div className="absolute right-3 top-3 w-72">
+              <ErrorNote error={error} />
+            </div>
+          )}
         </div>
 
         <Card
           title={selection ? (selection.kind === "node" ? "Node activity" : "Edge events") : "Suspicious movement"}
-          subtitle={selection ? selection.id.replaceAll("|", " · ") : "Alerted edges in this window"}
+          subtitle={
+            selection
+              ? selection.id.replaceAll("|", " · ")
+              : `${visibleAlertEdges.length} alerted ${visibleAlertEdges.length === 1 ? "edge" : "edges"}${
+                  hiddenIdentityAlerts > 0 ? ` · ${hiddenIdentityAlerts} identity hidden` : ""
+                }`
+          }
           bodyClass="p-0"
-          className="min-h-0"
+          className="min-h-[280px] xl:min-h-0"
           actions={
             selection && (
-              <button className="btn h-7" onClick={() => setSelection(null)}>Close</button>
+              <button type="button" className="btn h-7" onClick={() => setSelection(null)}>
+                Close
+              </button>
             )
           }
         >
-          <div className="h-full max-h-[calc(100vh-270px)] overflow-y-auto">
+          <div className="h-full max-h-[420px] overflow-y-auto xl:max-h-full">
             {!selection ? (
-              alertEdges.length ? (
-                alertEdges.map((edge) => (
+              visibleAlertEdges.length ? (
+                visibleAlertEdges.map((edge) => (
                   <button
                     key={edge.id}
+                    type="button"
                     onClick={() => setSelection({ kind: "edge", id: edge.id })}
-                    className="block w-full border-b border-soc-line/70 px-4 py-2.5 text-left transition-colors hover:bg-soc-raised"
+                    className="block w-full border-b border-soc-line/80 px-4 py-2.5 text-left transition-colors hover:bg-soc-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-soc-accent/70"
                   >
                     <div className="mono flex items-center justify-between text-[12px]">
                       <span>
                         {edge.source.split(":")[1]} <span className="text-soc-faint">→</span> {edge.target.split(":")[1]}
                       </span>
-                      <span className="text-soc-danger">{edge.alerts} alert{edge.alerts > 1 ? "s" : ""}</span>
+                      <span className="text-soc-danger">
+                        {edge.alerts} {edge.alerts === 1 ? "alert" : "alerts"}
+                      </span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-soc-faint">
-                      {edge.relation} · {edge.events} events · max score {edge.max_score?.toFixed(3)}
+                      {edge.relation} · {edge.events} {edge.events === 1 ? "event" : "events"} · max score {edge.max_score?.toFixed(3)}
                       {edge.ground_truth ? <span className="text-soc-violet"> · {edge.ground_truth} redteam</span> : null}
                     </div>
                   </button>
                 ))
               ) : (
-                <Empty>No alerted edges in this window</Empty>
+                <Empty>
+                  {hiddenIdentityAlerts > 0
+                    ? `${hiddenIdentityAlerts} alerted identity ${hiddenIdentityAlerts === 1 ? "edge is" : "edges are"} hidden (enable Identity)`
+                    : "No alerted edges in this window"}
+                </Empty>
               )
             ) : detail ? (
               <DetailPanel
@@ -284,15 +319,16 @@ export default function GraphPage() {
                 }}
               />
             ) : (
-              <Empty><Spinner /></Empty>
+              <Empty>
+                <Spinner />
+              </Empty>
             )}
           </div>
         </Card>
       </div>
       <Provenance>
-        Edges aggregate every event in the window. Movement self-loops (local logons) count toward node activity but are
-        not drawn. The graph is a view of the replayed data; the served detector uses the 17 behavioural features, since
-        graph embeddings did not improve detection (PROJECT_STATE §36).
+        Edges aggregate events in the selected window; local logons count toward node activity without drawing self-loops.
+        The graph inspects replayed traffic, while the served detector scores the 17 causal behavioural features.
       </Provenance>
     </div>
   );
@@ -315,7 +351,7 @@ function DetailPanel({
           <>
             <div className="flex items-center justify-between">
               <span className="mono text-[14px] text-soc-text">{detail.label}</span>
-              <span className="text-[11px] uppercase text-soc-faint">{detail.kind}</span>
+              <span className="text-[11px] capitalize text-soc-faint">{detail.kind}</span>
             </div>
             <KeyValue
               items={[
@@ -340,7 +376,7 @@ function DetailPanel({
                 </div>
               </div>
             )}
-            <button className="btn btn-primary w-full justify-center" onClick={() => onFocus(detail.id)}>
+            <button type="button" className="btn btn-primary w-full justify-center" onClick={() => onFocus(detail.id)}>
               Focus graph on this {detail.kind}
             </button>
           </>
@@ -354,7 +390,7 @@ function DetailPanel({
           />
         )}
       </div>
-      <div className="label px-4">Recent events · click to investigate</div>
+      <div className="label px-4">Recent events (select route to investigate)</div>
       <EventTable
         events={detail.recent.slice(0, 60)}
         threshold={threshold}
@@ -380,9 +416,19 @@ function Toggle({
 }) {
   const on = { accent: "bg-soc-accent", danger: "bg-soc-danger", violet: "bg-soc-violet" }[tone];
   return (
-    <button onClick={() => onChange(!value)} className="flex items-center gap-2 text-[12px] text-soc-muted transition-colors hover:text-soc-text">
+    <button
+      type="button"
+      role="switch"
+      aria-checked={value}
+      onClick={() => onChange(!value)}
+      className="flex items-center gap-2 rounded text-[12px] text-soc-muted transition-colors hover:text-soc-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-accent/70"
+    >
       <span className={`relative h-4 w-7 rounded-full transition-colors ${value ? on : "bg-soc-line"}`}>
-        <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${value ? "left-3.5" : "left-0.5"}`} />
+        <span
+          className={`absolute left-0.5 top-0.5 h-3 w-3 rounded-full bg-white transition-transform motion-reduce:transition-none ${
+            value ? "translate-x-3" : "translate-x-0"
+          }`}
+        />
       </span>
       {label}
     </button>
@@ -391,12 +437,31 @@ function Toggle({
 
 function Legend() {
   return (
-    <div className="panel pointer-events-auto flex flex-wrap items-center gap-3 px-2.5 py-1.5 text-[10.5px] text-soc-muted">
-      <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full border border-soc-accent bg-[#16324a]" />host</span>
-      <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rotate-45 border border-soc-violet bg-[#2a2150]" />user</span>
-      <span className="flex items-center gap-1.5"><i className="h-[2px] w-4 bg-[#2e3d50]" />movement</span>
-      <span className="flex items-center gap-1.5"><i className="h-[2px] w-4 border-t border-dashed border-soc-violet" />identity</span>
-      <span className="flex items-center gap-1.5"><i className="h-[2px] w-4 bg-soc-danger" />alerted</span>
+    <div className="panel pointer-events-auto flex flex-wrap items-center gap-3 bg-soc-panel/90 px-2.5 py-1 text-[11px] text-soc-muted backdrop-blur-sm">
+      <span className="flex items-center gap-1.5">
+        <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true">
+          <circle cx="5" cy="5" r="4" fill="#112a36" stroke="#22d3ee" strokeWidth="1.3" />
+        </svg>
+        Host
+      </span>
+      <span className="flex items-center gap-1.5">
+        <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true">
+          <polygon points="5,0.5 9.5,5 5,9.5 0.5,5" fill="#2a193f" stroke="#c084fc" strokeWidth="1.3" />
+        </svg>
+        User
+      </span>
+      <span className="flex items-center gap-1.5">
+        <i className="h-[2px] w-4 bg-[#263140]" aria-hidden="true" />
+        Movement
+      </span>
+      <span className="flex items-center gap-1.5">
+        <i className="h-[2px] w-4 border-t border-dashed border-soc-violet" aria-hidden="true" />
+        Identity
+      </span>
+      <span className="flex items-center gap-1.5">
+        <i className="h-[2px] w-4 bg-soc-danger" aria-hidden="true" />
+        Alerted
+      </span>
     </div>
   );
 }
