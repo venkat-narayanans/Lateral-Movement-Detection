@@ -34,6 +34,7 @@ from ml.baselines.xgboost_baseline import predict_scores
 from ml.evaluation.explainability import explain_tree_model
 from ml.graph.temporal_graph import TemporalGraph, host_node_id, user_node_id
 from ml.preprocessing.features import TemporalGraphFeatureExtractor
+from ml.preprocessing.features_v2 import EventFeaturesV2, StationaryFeatureExtractorV2
 from ml.preprocessing.schema import CanonicalEvent
 
 MAX_LAB_EVENTS = 20_000
@@ -86,7 +87,10 @@ class LabSession:
         self.reset()
 
     def reset(self) -> None:
-        self.extractor = TemporalGraphFeatureExtractor()
+        if len(self.feature_names) == len(EventFeaturesV2.feature_names()):
+            self.extractor = StationaryFeatureExtractorV2()
+        else:
+            self.extractor = TemporalGraphFeatureExtractor()
         self.graph = TemporalGraph()
         self.clock = 0.0
         self.events: list[dict] = []

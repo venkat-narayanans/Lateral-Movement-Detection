@@ -112,7 +112,7 @@ def computed_results(store: DashboardStore) -> dict:
         }
     return {
         "kind": "computed",
-        "source": "recomputed from data/processed/dashboard export (frozen M4.0 XGBoost)",
+        "source": f"recomputed from data/processed/dashboard export ({manifest['model']['name']})",
         "model": manifest["model"]["name"],
         "threshold": store.threshold,
         "splits": results,
