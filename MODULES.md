@@ -523,7 +523,7 @@ Do not change methodology after seeing final results merely to improve performan
 
 Status:
 
-NEXT
+COMPLETE (2026-12-22 — see PROJECT_STATE.md section 40). Stationary v2 features + multi-window training raised held-out W2 PR-AUC from 0.1257 to 0.7156 and cut false positives from 506 (253.0 FP/h) to 14 (7.0 FP/h).
 
 ---
 

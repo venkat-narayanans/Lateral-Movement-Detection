@@ -2028,3 +2028,88 @@ Procedia Computer Science template (ICMLDE): `survey_paper\procedia_icmlde\PROCS
   later Procedia CS conferences after updating the conference name line.
 - PDF export from Word hangs on this machine (save/export blocked by a hidden prompt);
   layout was verified read-only through Word instead.
+
+
+---
+
+# 40. M5 FINAL EVALUATION & STATIONARY V2 FEATURE UPGRADE (2026-12-22)
+
+Status: COMPLETE. All earlier M4.0–M4.7 records (sections 14, 15, 18, 28–36)
+are preserved unchanged per RESEARCH_CONSTRAINTS section 23.
+
+## 40.1 Motivation
+
+The served M4.0 detector was trained on W1 Train only (892,424 events, 69
+positives, 1.4 h on Day 9, single host C17693) using 17 features where 5
+cumulative counters never expire (section 31.7). On held-out W2 it raised 506
+false positives (253.0 FP/h, Precision 8.2%, PR-AUC 0.1257).
+
+## 40.2 New modules & verification
+
+- `ml/preprocessing/features_v2.py` — `StationaryFeatureExtractorV2` with 23
+  strictly causal (`< T`), bounded sliding-window features (5 min + 1 hour):
+  adds `source_novel_dest_ratio_5m/1h`, `source_failure_rate_1h`,
+  `user_source_seen_1h`, `user_unique_source_1h`, bounded recency deltas
+  (capped at 3,600 s), and drops redundant `movement_edge`.
+- `tests/test_features_v2.py` — 6 passed in 0.05 s (causality, same-timestamp
+  isolation, window-expiry stationarity, novelty ratios, failure rates).
+- `scripts/build_v2_windows.py` — single-pass streaming cache over 8 strictly
+  disjoint real-LANL windows (`data/processed/v2_windows/`, 986.4 s):
+  - Pre-W2 training prefix: `d2_early` (1,264,286 / 10+), `d3_c18025`
+    (1,551,116 / 3+), `d6_c19932` (2,020,194 / 6+), `d9_early`
+    (2,050,678 / 28+), `d9_mid` (1,906,282 / 39+)
+  - `w1` (1,279,764 / 95+; train 892,270 / 69+, val 186,523 / 15+, test
+    200,971 / 11+)
+  - `d10_c22409` unseen-host diagnostic (1,588,646 / 5+, host C22409)
+  - `w2` strictly held-out test (2,174,232 / 92+, exact match to section 35)
+- `scripts/run_m5_upgrade.py` — compares 5 v2 models against M4.0 baseline.
+  Thresholds selected on W1 VALIDATION ONLY, then frozen. W2 was never used
+  for fitting, tuning, or threshold selection.
+
+## 40.3 Held-out W2 & unseen-host results
+
+| model | features | train | W1 val PR-AUC | W1 test PR-AUC | d10 C22409 ROC-AUC | W2 PR-AUC | W2 P | W2 R | W2 F1 | TP | FP | FN | W2 FP/h |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M4.0 Baseline (sec 35) | 17 cum. | W1 (69+) | 0.9332 | 0.9517 | n/a | 0.1257 | 0.082 | 0.489 | 0.140 | 45 | 506 | 47 | 253.0 |
+| A: XGB v2 (W1 only) | 23 stat. | W1 (69+) | 0.9475 | 0.8335 | 0.8347 | 0.6525 | 0.685 | 0.685 | 0.685 | 63 | 29 | 29 | 14.5 |
+| B: XGB v2 (Multi) | 23 stat. | 6 win (155+) | 0.9268 | 0.9009 | 0.9940 | 0.6278 | 0.736 | 0.424 | 0.538 | 39 | 14 | 53 | 7.0 |
+| C: XGB v2 Multi Reg (selected) | 23 stat. | 6 win (155+) | **0.9759** | 0.8478 | 0.9686 | **0.7156** | **0.731** | 0.413 | 0.528 | 38 | **14** | 54 | **7.0** |
+| D: XGB v2 Multi Reg + SPW | 23 stat. | 6 win (155+) | 0.9632 | 0.8781 | **0.9958** | 0.6694 | 0.702 | 0.435 | 0.537 | 40 | 17 | 52 | 8.5 |
+| E: HGB v2 Multi | 23 stat. | 6 win (155+) | 0.9380 | 0.8696 | 0.9927 | 0.6274 | 0.677 | 0.457 | 0.545 | 42 | 20 | 50 | 10.0 |
+
+Note: At the frozen W1-validation thresholds, all models reported 0 TP / 0 FP
+on `d10_c22409` (only 5 matched positives from unseen host C22409), even though
+multi-window training raised its ROC-AUC from 0.8347 to 0.9958.
+
+## 40.4 TreeSHAP on validation-selected `C_xgb_v2_multi_reg` (W2)
+
+Local accuracy max error: `1.91e-05` (100% of TP/FP/FN + 100k sampled negatives).
+Top global features by mean `|phi|`:
+
+1. `source_novel_dest_ratio_1h` (1.0830)
+2. `dest_event_count_1h` (0.5300)
+3. `dest_unique_source_1h` (0.5016)
+4. `user_unique_source_1h` (0.4924)
+5. `source_failure_rate_1h` (0.4669)
+6. `source_unique_dest_1h` (0.4617)
+7. `source_event_count_1h` (0.4293)
+8. `user_unique_dest_1h` (0.4025)
+
+## 40.5 Conclusions & remaining limitations
+
+1. **Non-stationary cumulative features were the primary cause of the M4.0 W2
+   false-positive collapse.** Switching from 17 cumulative features to 23
+   stationary sliding-window features on the exact same W1 training data raised
+   W2 PR-AUC from 0.1257 to 0.6525 (+5.2x) and cut false positives from 506 to
+   29 (-94.3%, 253.0 to 14.5 FP/h) while raising recall from 48.9% to 68.5%.
+2. **Multi-window training + regularization (`C_xgb_v2_multi_reg`) achieved the
+   highest validation PR-AUC (0.9759), highest W2 PR-AUC (0.7156, +5.7x over
+   M4.0), and lowest alert load (14 FP, 7.0 FP/h, -97.2%).** Precision rose from
+   8.2% to 73.1%.
+3. **Remaining trade-off:** at the high W1-val F1 threshold (0.30253), W2
+   recall is 41.3% (38/92) vs. 68.5% (63/92) for the W1-only v2 model A.
+4. **Remaining limitation:** unseen attacker host `C22409` (5 events in
+   `d10_c22409`) still scores below the frozen W1-validation threshold, though
+   ranking improved substantially (ROC-AUC 0.8347 -> 0.9958).
+5. The served dashboard export (`data/processed/dashboard/`) still serves the
+   frozen M4.0 baseline until explicitly re-exported for the v2 pipeline.
