@@ -26,6 +26,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/alerts", label: "Alerts", icon: "M12 3 2 20h20L12 3zm0 6v5m0 3.5v.01", badge: "alerts" },
       { href: "/investigation", label: "Investigation", icon: "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm8.5 14.5-4-4" },
       { href: "/graph", label: "Network Graph", icon: "M6 6a2 2 0 1 0 0-.01M18 6a2 2 0 1 0 0-.01M12 18a2 2 0 1 0 0-.01M7.5 7l3.5 9M16.5 7l-3.5 9M8 6h8" },
+      { href: "/twin", label: "Digital Twin", icon: "M12 2 3 7v10l9 5 9-5V7l-9-5zm0 0v10m9-5-9 5-9-5" },
     ],
   },
   {

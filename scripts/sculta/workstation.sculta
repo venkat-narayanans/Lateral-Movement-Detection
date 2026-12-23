@@ -1,0 +1,40 @@
+# Sculta parametric asset: Enterprise Workstation (Z-up, meters)
+
+plinth = box(1.35, 0.92, 0.08, z0=0)
+  | bevel(vertical, 0.06, segs=2)
+  | mat("ws_plinth", color=(0.16, 0.19, 0.24), metallic=0.25, roughness=0.55)
+
+desk_top = box(1.22, 0.72, 0.06, z0=0.68)
+  | bevel(vertical, 0.04, segs=2)
+  | mat("ws_desk", color=(0.86, 0.88, 0.91), metallic=0.1, roughness=0.42)
+
+leg_l = box(0.06, 0.56, 0.62, at=(-0.52, 0, 0), z0=0.07)
+  | mat("ws_frame", color=(0.24, 0.28, 0.34), metallic=0.75, roughness=0.35)
+
+leg_r = box(0.06, 0.56, 0.62, at=(0.52, 0, 0), z0=0.07)
+  | mat("ws_frame_r", color=(0.24, 0.28, 0.34), metallic=0.75, roughness=0.35)
+
+tower = box(0.24, 0.48, 0.48, at=(0.38, -0.04, 0), z0=0.73)
+  | bevel(vertical, 0.025, segs=2)
+  | mat("ws_tower", color=(0.14, 0.17, 0.22), metallic=0.65, roughness=0.32)
+
+tower_led = box(0.025, 0.02, 0.26, at=(0.38, 0.205, 0), z0=0.86)
+  | mat("ws_led", color=(0.11, 0.55, 0.91), emissive=(0.11, 0.55, 0.91), emissive_strength=2.2)
+
+stand_base = box(0.28, 0.20, 0.025, at=(-0.12, -0.10, 0), z0=0.73)
+  | bevel(vertical, 0.02, segs=2)
+  | mat("ws_stand", color=(0.28, 0.32, 0.38), metallic=0.82, roughness=0.28)
+
+stand_neck = box(0.06, 0.05, 0.28, at=(-0.12, -0.14, 0), z0=0.745)
+  | mat("ws_neck", color=(0.28, 0.32, 0.38), metallic=0.82, roughness=0.28)
+
+monitor = box(0.68, 0.045, 0.42, at=(-0.12, -0.08, 0), z0=0.92)
+  | bevel(vertical, 0.02, segs=2)
+  | mat("ws_bezel", color=(0.11, 0.13, 0.17), metallic=0.5, roughness=0.35)
+
+screen = box(0.61, 0.015, 0.35, at=(-0.12, -0.055, 0), z0=0.955)
+  | mat("ws_screen", color=(0.16, 0.62, 0.95), emissive=(0.14, 0.58, 0.94), emissive_strength=1.7)
+
+keyboard = box(0.46, 0.16, 0.022, at=(-0.12, 0.16, 0), z0=0.735)
+  | bevel(vertical, 0.015, segs=2)
+  | mat("ws_kb", color=(0.20, 0.23, 0.28), metallic=0.2, roughness=0.5)

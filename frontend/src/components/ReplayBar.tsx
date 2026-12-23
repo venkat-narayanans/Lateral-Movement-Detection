@@ -12,6 +12,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/alerts": "Alerts",
   "/investigation": "Investigation",
   "/graph": "Network Graph",
+  "/twin": "Digital Twin",
   "/experiments": "Experiments",
   "/pipeline": "Pipeline",
   "/lab": "Demo Lab",

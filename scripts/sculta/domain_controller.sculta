@@ -1,0 +1,41 @@
+# Sculta parametric asset: Core Domain Controller (Z-up, meters)
+
+plinth = box(1.56, 1.12, 0.14, z0=0)
+  | bevel(vertical, 0.08, segs=3)
+  | mat("dc_plinth", color=(0.12, 0.15, 0.20), metallic=0.7, roughness=0.38)
+
+tower_l = box(0.56, 0.90, 2.28, at=(-0.40, 0, 0), z0=0.12)
+  | bevel(vertical, 0.04, segs=2)
+  | mat("dc_body_l", color=(0.16, 0.20, 0.26), metallic=0.78, roughness=0.28)
+
+tower_r = box(0.56, 0.90, 2.28, at=(0.40, 0, 0), z0=0.12)
+  | bevel(vertical, 0.04, segs=2)
+  | mat("dc_body_r", color=(0.16, 0.20, 0.26), metallic=0.78, roughness=0.28)
+
+bridge = box(0.36, 0.66, 1.92, at=(0, 0, 0), z0=0.30)
+  | mat("dc_bridge", color=(0.10, 0.13, 0.17), metallic=0.8, roughness=0.32)
+
+crown = box(1.44, 0.96, 0.16, z0=2.38)
+  | bevel(vertical, 0.06, segs=2)
+  | mat("dc_crown", color=(0.24, 0.29, 0.36), metallic=0.85, roughness=0.24)
+
+core_strip = box(0.10, 0.05, 1.82, at=(0, 0.435, 0), z0=0.36)
+  | mat("dc_core", color=(0.11, 0.62, 0.96), emissive=(0.11, 0.62, 0.96), emissive_strength=2.8)
+
+ring_l = box(0.34, 0.04, 0.05, at=(-0.40, 0.455, 0), z0=1.88)
+  | mat("dc_eye_l", color=(0.09, 0.70, 0.50), emissive=(0.09, 0.70, 0.50), emissive_strength=2.2)
+
+ring_r = box(0.34, 0.04, 0.05, at=(0.40, 0.455, 0), z0=1.88)
+  | mat("dc_eye_r", color=(0.09, 0.70, 0.50), emissive=(0.09, 0.70, 0.50), emissive_strength=2.2)
+
+mast_l = cyl(0.038, 0.44, segs=16, at=(-0.54, -0.22, 0), z0=2.52)
+  | mat("dc_mast_l", color=(0.42, 0.48, 0.56), metallic=0.92, roughness=0.18)
+
+mast_r = cyl(0.038, 0.44, segs=16, at=(0.54, -0.22, 0), z0=2.52)
+  | mat("dc_mast_r", color=(0.42, 0.48, 0.56), metallic=0.92, roughness=0.18)
+
+tip_l = sphere(0.06, segs=16, at=(-0.54, -0.22, 2.98))
+  | mat("dc_tip_l", color=(0.11, 0.62, 0.96), emissive=(0.11, 0.62, 0.96), emissive_strength=3.0)
+
+tip_r = sphere(0.06, segs=16, at=(0.54, -0.22, 2.98))
+  | mat("dc_tip_r", color=(0.11, 0.62, 0.96), emissive=(0.11, 0.62, 0.96), emissive_strength=3.0)

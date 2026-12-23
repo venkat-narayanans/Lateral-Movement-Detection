@@ -22,6 +22,7 @@ from backend.services.lab import LabError, LabSession
 from backend.services.recorded_results import recorded_results
 from backend.services.replay import ReplayClock
 from backend.services.store import SEVERITY_BANDS, TRIAGE_STATUSES, DashboardStore
+from backend.services.twin import TwinError, TwinSession
 
 TICK_SECONDS = 0.5
 FEED_SAMPLE = 14
@@ -30,6 +31,7 @@ TICK_ALERT_CAP = 100
 STORE = web.AppKey("store", DashboardStore)
 CLOCK = web.AppKey("clock", ReplayClock)
 LAB = web.AppKey("lab", LabSession)
+TWIN = web.AppKey("twin", TwinSession)
 STARTED = web.AppKey("started", float)
 CACHE = web.AppKey("cache", dict)
 
@@ -74,7 +76,7 @@ async def cors_and_errors(request: web.Request, handler):
         response = await handler(request)
     except web.HTTPException as exc:
         response = error(exc.status, exc.reason)
-    except (ValueError, LabError) as exc:
+    except (ValueError, LabError, TwinError) as exc:
         response = error(400, str(exc))
     except KeyError as exc:
         response = error(404, f"not found: {exc.args[0] if exc.args else ''}")
@@ -452,11 +454,44 @@ async def lab_graph(request: web.Request) -> web.Response:
     return ok(request.app[LAB].graph_view())
 
 
+# ----------------------------------------------------------------------
+# 3D Enterprise Digital Twin (isolated sandbox + real W2 replay helper)
+# ----------------------------------------------------------------------
+async def twin_state(request: web.Request) -> web.Response:
+    return ok(request.app[TWIN].state())
+
+
+async def twin_reset(request: web.Request) -> web.Response:
+    request.app[TWIN].reset()
+    return ok(request.app[TWIN].state())
+
+
+async def twin_hop(request: web.Request) -> web.Response:
+    body = await _json_body(request)
+    result = request.app[TWIN].attempt_hop(
+        source=str(body.get("source", "")),
+        destination=str(body.get("destination", "")),
+        user=str(body.get("user", "")),
+        credential=str(body.get("credential", "")),
+        force_fail=bool(body.get("force_fail", False)),
+        advance=float(body.get("advance", 15.0)),
+    )
+    return ok(result)
+
+
+async def twin_replay_lanl(request: web.Request) -> web.Response:
+    body = await _json_body(request) if request.can_read_body else {}
+    limit = int(body.get("limit", 8)) if isinstance(body, dict) else 8
+    limit = max(1, min(25, limit))
+    return ok(request.app[TWIN].replay_real_lanl_sample(limit=limit))
+
+
 def create_app(store: DashboardStore, *, clock: ReplayClock | None = None) -> web.Application:
     app = web.Application(middlewares=[cors_and_errors])
     app[STORE] = store
     app[CLOCK] = clock or ReplayClock(store.start, store.end)
     app[LAB] = LabSession(store.model, store.threshold, store.feature_names)
+    app[TWIN] = TwinSession(store)
     app[STARTED] = time.time()
     app[CACHE] = {}
     app.add_routes(
@@ -483,6 +518,10 @@ def create_app(store: DashboardStore, *, clock: ReplayClock | None = None) -> we
             web.post("/api/lab/scenario", lab_scenario),
             web.get("/api/lab/events/{index}/explain", lab_explain),
             web.get("/api/lab/graph", lab_graph),
+            web.get("/api/twin/state", twin_state),
+            web.post("/api/twin/reset", twin_reset),
+            web.post("/api/twin/hop", twin_hop),
+            web.post("/api/twin/replay-lanl", twin_replay_lanl),
         ]
     )
     return app
