@@ -1,3 +1,12 @@
+<a href=".github/readme/model.stl">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/hero-still.webp">
+    <img src=".github/readme/hero.webp" width="100%" alt="A red line hops from computer to computer across a network, turning each screen red, until a yellow magnifying glass catches it">
+  </picture>
+</a>
+
+<p align="center"><sub>Click the scene to open it as a 3D model you can turn and zoom.</sub></p>
+
 # Lateral Movement Detection & SOC Triage System
 
 Finds attackers who are already inside a network and moving from computer to computer, using real login records from Los Alamos National Laboratory (LANL). A machine learning model scores each login, and a dashboard shows a security analyst which ones look suspicious and why.
@@ -49,7 +58,11 @@ flowchart LR
 
 An event counts as an attack only when its time, user, source and destination exactly match LANL's red-team records.
 
-## Dashboard
+## Open it up
+
+<details>
+<summary><b>The dashboard, page by page</b></summary>
+<br>
 
 | Page | What it shows |
 |---|---|
@@ -64,14 +77,22 @@ An event counts as an attack only when its time, user, source and destination ex
 
 The live view is a replay of historical data, not a connection to a real network. The Demo Lab uses synthetic events, which are never counted in the results above.
 
-## Tech stack
+</details>
+
+<details>
+<summary><b>Tech stack</b></summary>
+<br>
 
 - **Machine learning:** Python, XGBoost, PyTorch, PyTorch Geometric, scikit-learn, TreeSHAP (through XGBoost)
 - **Backend:** aiohttp, server-sent events
 - **Frontend:** Next.js, React, TypeScript, Tailwind CSS, Cytoscape.js, Three.js
 - **Testing:** pytest
 
-## Run it yourself
+</details>
+
+<details>
+<summary><b>Run it yourself</b></summary>
+<br>
 
 The project was developed on Windows with Python 3.10. You also need Node.js. The commands below are for PowerShell.
 
@@ -121,7 +142,11 @@ The tests use small synthetic examples, so they do not need the LANL data.
 
 The second command reproduces the model comparison and needs the data from step 3.
 
-## Project structure
+</details>
+
+<details>
+<summary><b>Project structure</b></summary>
+<br>
 
 ```text
 ml/         Features, graph building, models and evaluation
@@ -133,6 +158,8 @@ docs/       Early research notes, threat model and data dictionary
 ```
 
 Every experiment, including the ones that failed, is recorded in [PROJECT_STATE.md](PROJECT_STATE.md). The final results are in section 40.
+
+</details>
 
 ## Data source
 
